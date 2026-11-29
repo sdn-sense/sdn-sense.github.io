@@ -110,7 +110,7 @@ The request is for the whole range, and several hosts share it. The Frontend add
 share = request x (own NIC - reserved) / total NIC capacity behind the range
 ```
 
-With two 100 Gbps hosts, 1 Gbps reserved on each, and a 40 Gbps request, the share is `40 x 99 / 200 = 19.8` Gbps per host. When the shares of all paths on the NIC add up to more than the NIC minus the reserve, the Agent divides that capacity between the paths by requested rate instead. The smallest rate the Agent uses is 1 Gbps.
+With two 100 Gbps hosts, 1 Gbps reserved on each, and a 40 Gbps request, the share is `40 x 99 / 200 = 19.8` Gbps per host. When the shares of all paths on the NIC add up to more than the NIC minus the reserve, the Agent reduces all of them by the same factor, so that they fit. The smallest rate the Agent uses is 1 Gbps.
 
 ## Step 3: the rule on the host
 
@@ -149,7 +149,7 @@ interface46 eth0 eth0-output output rate 100000mbit <qos_params>
 | `softCapped`, 40 Gbps | 40 Gbps, divided as in step 2 | Full NIC | The committed rate | 18 |
 | `bestEffort` | 100 Mbps, raised to 1 Gbps | Full NIC | 1 Gbps | 0 |
 
-The host rule for `guaranteedCapped` and for `softCapped` is the same. Whether a path may go above its rate depends on the site: `allowOvercommit` in the interface section of the Agent configuration. With the default, even a `guaranteedCapped` path may use the full NIC when nothing else does. Sites that want a hard limit have to set it to `false`, and then `bestEffort` paths stop at 1 Gbps per host. When paths use several interfaces on one NIC, the Agent first divides the NIC between those interfaces by requested rate.
+The host rule for `guaranteedCapped` and for `softCapped` is the same. Whether a path may go above its rate depends on the site: `allowOvercommit` in the interface section of the Agent configuration. With the default, even a `guaranteedCapped` path may use the full NIC when nothing else does. Sites that want a hard limit have to set it to `false`, and then `bestEffort` paths stop at 1 Gbps per host. When paths use several interfaces on one NIC, the Agent first divides the NIC between those interfaces by requested rate, and each interface gets at least the rates committed on it.
 
 The class still reaches the network in two ways:
 
