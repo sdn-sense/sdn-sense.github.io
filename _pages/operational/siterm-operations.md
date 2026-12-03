@@ -10,45 +10,44 @@ sidebar:
 
 ## Operations information
 
-SiteRM Frontend runs an httpd server and servers html website. You can access it via https://<hostname_of_fe>:<port_of_fe>. It is the same url as defined inside SiteRM configuration general->webdomain.
+Open the SiteRM Frontend at `https://<frontend-host>:<port>`, using the URL configured as `general.webdomain`.
 
-Frontend allows you to view and interact with SiteRM, e.g.:
+The Web UI lets operators:
 
 * View topology
-* View Frontend and Agent Configurations;
-* Reload Configuration for frontend or Agent
-* Delete host from SiteRM Frontend;
-* View state of all Services running (on FE and Agents)
-* View latest models and deltas;
-* Request and view debug action's, like rapid ping, tcpdump, arptable, iperf.
+* Inspect Frontend and Agent configuration
+* Reload Frontend or Agent configuration
+* Remove a host from the Frontend
+* Check Frontend and Agent service states
+* Inspect recent models and deltas
+* Run diagnostics such as rapid ping, `tcpdump`, ARP table lookup, and iperf
 
-Additionally, all SiteRMs are monitored by Prometheus and Grafana under AUTOGOLE. It can alert you once services are failing or if there are any issues with your SiteRM. It can be accessed here: [URL](https://autogole-grafana.nrp-nautilus.io) (Requires github or SENSE authentication - please contact SENSE team to add your git username). Slack Alerts are also sent by Grafana once failure, fix occurs. Each site dashboard also starts with a "Topology" row showing the site's topology diagram (see [Topology View](/operational/topology-view/)).
-Please join Slack Workspace ["Autogole Alarms"](https://autogolealarms.slack.com) Please join at least the channel for your domain, and address problems identified in the alerts as soon as possible. This is a free version of Slack, so messages only visible for last 90 days
+AutoGOLE monitors every SiteRM with Prometheus and Grafana. The [AutoGOLE dashboard](https://autogole-grafana.nrp-nautilus.io) requires GitHub or SENSE authentication; contact the SENSE team to add your GitHub username. Each site dashboard begins with its [topology diagram](/operational/topology-view/).
 
-Channel Organizations:
+Grafana sends failure and recovery alerts to the [AutoGOLE Alarms Slack workspace](https://autogolealarms.slack.com). Join at least the channel for your domain. The free Slack plan retains messages for 90 days.
 
-* one channel for each Site-RM Domain
-* one channel for each NSI Domain
-* channel for all_nsi_endpoints
-* channel for all_siterm_endpoints
+The workspace has:
+
+* One channel for each SiteRM domain
+* One channel for each NSI domain
+* `all_nsi_endpoints`
+* `all_siterm_endpoints`
 
 ## Configuration reload
 
-SiteRM by default reloads configuration **every hour** if there is a configuration change.
-SiteRM Frontend and Agent can be reloade manually via Frontend. This is useful when you want to apply new configuration to Frontend or Agent faster than the cycle of automated refresh.
-This can be done under **Frontend Configuration** section on the WEB UI.
+SiteRM checks for configuration changes every hour. To apply a change sooner, open **Frontend Configuration** in the Web UI and reload the Frontend or Agent.
 
 ## Delete host from SiteRM Frontend
 
-SiteRM Frontend allows you to delete host from SiteRM Frontend. This is useful when you want to remove host from SiteRM Frontend, but keep it in the network. This can be done under **Frontend Configuration** section on the WEB UI.
+To remove a host record without changing the network, open **Frontend Configuration** in the Web UI and delete the host.
 
 ## Frontend CLI Commands
 
-**All commands must be executed inside the Frontend container**
+Run all commands in this section inside the Frontend container.
 
 ## Command siterm-fe-helper
 
-**siterm-fe-helper** - An interactive helper utility for inspecting and managing SiteRM resources from the Frontend container. All commands below are expected to be executed **inside the SiteRM Frontend container shell**.
+`siterm-fe-helper` is an interactive tool for inspecting and managing SiteRM resources.
 
 ```bash
 siterm-fe-helper
@@ -66,17 +65,17 @@ exit              : Exit helper script.
 Which command you want to execute?
 ```
 
-* **print-help** Displays all available helper commands.
-* **print-active** Lists all currently active SiteRM resources.
-* **print-hosts** Shows host-related information known to the Frontend.
-* **change-delta**  Modifies the internal delta state (Used to force re-apply).
-* **cancel-resource** Cancels a specific active resource in SiteRM.
-* **cancel-all** Cancels *all* active resources in SiteRM.
-* **exit** Exits the helper interface.
+* **`print-help`** displays all helper commands.
+* **`print-active`** lists active SiteRM resources.
+* **`print-hosts`** shows hosts known to the Frontend.
+* **`change-delta`** changes the internal delta state to force a reapply.
+* **`cancel-resource`** cancels one active resource.
+* **`cancel-all`** cancels every active resource.
+* **`exit`** closes the helper.
 
 ## Command siterm-ansible-runner
 
-**siterm-ansible-runner** command inside the SiteRM FE container provides a way to run Ansible manually and print full output, configuration, clean switch, or run in full debug mode and see full Ansible output.
+`siterm-ansible-runner` runs Ansible manually. It can print ports, dump the rendered configuration, show switch cleanup commands, apply those cleanup commands, or enable full debug output.
 
 ```bash
 siterm-ansible-runner -h
@@ -101,11 +100,11 @@ optional arguments:
 
 ## Frontend and Agent CLI commands
 
-**All commands must be executed inside the Frontend container**
+Run these commands inside the relevant Frontend or Agent container.
 
 ## Liveness check `siterm-liveness`
 
-Kubernetes **liveness probe** checker with an option to enable/disable controls. Used by Kubernetes to determine whether the container should be restarted. If disabled, Kubernetes will not restart container if any liveness checks fail.
+`siterm-liveness` runs the probe Kubernetes uses to decide whether to restart the container. Disabling the check prevents a failed liveness test from triggering a restart.
 
 ```bash
 siterm-liveness [OPTIONS]
@@ -118,7 +117,7 @@ siterm-liveness [OPTIONS]
 
 ## Readiness check `siterm-readiness`
 
-Kubernetes **readiness probe** checker with runtime enable/disable controls. Controls whether Kubernetes considers the service *ready to receive traffic*. If disabled, Kubernetes will not restart container if any readiness checks fail.
+`siterm-readiness` runs the probe Kubernetes uses to decide whether the service can receive traffic. Readiness failures do not restart the container.
 
 ```bash
 siterm-readiness [OPTIONS]
@@ -131,7 +130,7 @@ siterm-readiness [OPTIONS]
 
 ## Log Archiver for Developers `siterm-log-archiver`
 
-Utility command to create a compressed archive of SiteRM logs for support
+`siterm-log-archiver` creates a compressed archive of SiteRM logs for support.
 
 ```bash
 siterm-log-archiver
@@ -143,38 +142,38 @@ The script checks for log directories in the following order and archives all of
 2. `/var/log/siterm-site-fe/`
 3. `/var/log/httpd/`
 
-Finally, creates a `tar.gz` archive of SiteRM logs and stores it in `/tmp/log-YYMMDD.tar.gz`.
+It writes the resulting archive to `/tmp/log-YYMMDD.tar.gz`.
 
 ## Network devices debugging
 
-In case you want to debug and see all actions performed on your network devices, you can use the following commands:
+To inspect the actions SiteRM performs on network devices:
 
-* Enter your FE docker/Kubernetes pod container and go to this directory `cd /opt/siterm/config/ansible/sense`
-* Run `python3 test-runner.py` to see all actions performed on your network devices (this runs in a full debug mode, and can be very verbose)
+1. Enter the Frontend Docker container or Kubernetes pod and run `cd /opt/siterm/config/ansible/sense`.
+2. Run `python3 test-runner.py`. Full debug output is verbose.
 
 ## In case of issue with a Service
 
-* Look at the logs of the service. You can access logs via `/var/log/siterm-site-fe/<Service>/api.log` or `/var/log/siterm-site-agent/<Service>/api.log`
-* In case of unknown issue, please create a ticket [here](https://github.com/sdn-sense/siterm)
-* We might ask you to provide us with the full logs of the service. You can do this by running `siterm-log-archiver` on the host where the service is running. This will create a tarball with all logs of the service. Please provide us with this tarball privately (DO NOT UPLOAD TARBALL TO GITHUB)
+* Read `/var/log/siterm-site-fe/<Service>/api.log` or `/var/log/siterm-site-agent/<Service>/api.log`.
+* If the cause is still unclear, [open a SiteRM issue](https://github.com/sdn-sense/siterm).
+* Support may ask for a full log archive. Run `siterm-log-archiver` on the affected host and send the tarball privately. Never upload the archive to GitHub.
 
 ## Host cleaner
 
-In case you want to remove all configurations from the host, you can use the following command:
+Run `siterm-agent-cleaner` inside the Frontend Docker container or Kubernetes pod to print the commands that would remove SENSE configuration from the host. The cleaner prints commands; it does not execute them.
 
-* Enter your FE docker/Kubernetes pod container and run the following command: `siterm-agent-cleaner`. It will print all commands to clean all SENSE configurations on the host. Script will not execute any commands, it will only print them.
+## Monitoring inside AutoGOLE
 
-## Monitoring inside Autogole
+The [AutoGOLE dashboard](https://autogole-grafana.nrp-nautilus.io) shows Prometheus data and Grafana alerts for every registered SiteRM. Contact the SENSE team after adding a Frontend or Agent so it can be registered. An administrator with access to the [AutoGOLE monitoring repository](https://github.com/sdn-sense/autogole-monitoring) can force an endpoint resync and publish the updated Prometheus configuration.
 
-All SiteRMs are monitored by Prometheus and Grafana under AUTOGOLE. It can alert you once services are failing or if there are any issues with your SiteRM. It can be accessed here: [URL](https://autogole-grafana.nrp-nautilus.io) (Requires github or SENSE-O authentication - please contact SENSE team to add your git username). Slack Alerts are also sent by Grafana once failure, fix occurs.
-In case of a new FE or Agent, please contact SENSE team to add it to the monitoring system. Admin with full privileges [URL](https://github.com/sdn-sense/autogole-monitoring) can force resync of the monitoring endpoints and push it prometheus.
+![AutoGOLE monitoring dashboard]({{ site.url }}{{ site.baseurl }}/images/Autogole-mon.png "AutoGOLE monitoring view")
 
-![alt]({{ site.url }}{{ site.baseurl }}/images/Autogole-mon.png "Autogole monitoring view")
+<a id="custom-monitorings"></a>
 
-### Custom Monitorings
+### Custom monitoring
 
-In case you want to add custom monitoring, please contact SENSE team. We can add custom monitoring to the monitoring system as needed. For example, right now there are few additional tools:
+Contact the SENSE team to add a custom monitor. Existing integrations include:
 
-* NSI SNMPMonitor - monitors NSI Domains. This includes ESnet Startdust wrapper, Internet2 OESS wrapper, CENIC SNMP. This can be expanded to other network providers;
-* XrootD Node Exporter - SiteRM monitors node level endpoint, but sometimes for pods you might want to monitor xrootd service. This is done by adding node exporter in your xrootd pod and updating configuration.
-* All custom configs are added manually here: [URL](https://github.com/sdn-sense/autogole-monitoring/blob/main/scripts/default-prometheus-config.yml)
+* **NSI SNMPMonitor** monitors NSI domains through the ESnet Stardust wrapper, Internet2 OESS wrapper, and CENIC SNMP. It can be extended to other providers.
+* **XRootD Node Exporter** monitors XRootD in pods. Add Node Exporter to the XRootD pod and update the monitoring configuration.
+
+Custom monitors are configured in [`default-prometheus-config.yml`](https://github.com/sdn-sense/autogole-monitoring/blob/main/scripts/default-prometheus-config.yml).

@@ -10,15 +10,15 @@ sidebar:
 
 ## Overview
 
-[FRRouting (FRR)](https://frrouting.org/) is an open-source software-based routing suite for Linux and Unix platforms. When physical network equipment is unavailable or impractical, FRR can act as a software-defined router, providing full BGP routing capabilities fully controllable by SENSE.
+[FRRouting (FRR)](https://frrouting.org/) is an open-source routing suite for Linux and Unix. Sites without a dedicated hardware router can run FRR as a software router under SENSE control.
 
-SENSE provides a dedicated Ansible collection (`sense.frr`) that allows SiteRM Frontend to manage FRR routers the same way it manages hardware switches. This means SENSE can:
+The `sense.frr` Ansible collection lets the SiteRM Frontend manage FRR routers alongside hardware switches. It can:
 
 - Create and delete VLANs on FRR nodes
 - Configure BGP peering and prefix-list advertisements
 - Apply QoS and routing rules through the Ruler
 
-**Typical use case**: Sites that want BGP connectivity between their network domains but do not have a dedicated hardware router, or sites using FABRIC testbed nodes or Kubernetes-hosted routing pods.
+This setup fits sites that need BGP between network domains without a dedicated hardware router, including sites using FABRIC testbed nodes or Kubernetes routing pods.
 
 ---
 
@@ -41,7 +41,7 @@ The FRR node runs as a Docker container (using the official `frrouting/frr` imag
 
 ## Prerequisites
 
-- A Linux host with **Docker** or **Docker Compose** installed
+- A Linux host with Docker or Docker Compose installed
 - The host must be reachable from the SiteRM Frontend (for Ansible SSH access)
 - At least one physical or VLAN interface the FRR node will use for BGP peering
 - An AS number assigned to the FRR node
@@ -68,7 +68,7 @@ services:
       - ./etc/frr/vtysh.conf:/etc/frr/vtysh.conf
 ```
 
-**Why `network_mode: host`?** FRR needs direct access to all host network interfaces and the kernel routing table. Host networking is required for BGP and VLAN management to function correctly.
+FRR needs direct access to the host interfaces and kernel routing table, so BGP and VLAN management require `network_mode: host`.
 
 ---
 
@@ -118,7 +118,7 @@ router bgp REPLACEME_ASN
 end
 ```
 
-**Example for two peering FRR nodes** (Node A and Node B):
+Example for two peering FRR nodes (Node A and Node B):
 
 Node A (`192.168.101.1`, ASN 65001):
 ```
@@ -215,7 +215,7 @@ inventory:
     ssh_common_args: "-o StrictHostKeyChecking=no"
 ```
 
-**Note:** SiteRM connects to the **host** running the FRR Docker container via SSH, then executes commands inside the container using `docker exec`. The `network_os: sense.frr.frr` plugin handles this automatically.
+SiteRM connects by SSH to the host running FRR, then uses `docker exec` inside the container. The `network_os: sense.frr.frr` plugin handles both steps.
 
 ### 5b — Register FRR Node in Site Configuration
 
@@ -269,26 +269,26 @@ To persist across reboots, add these to `/etc/sysctl.conf`.
 
 After the FRR container is running and SiteRM Frontend is configured:
 
-1. **Check BGP peering from inside FRR:**
+1. Check BGP peering from inside FRR:
    ```bash
    docker exec -it frr vtysh -c "show bgp summary"
    docker exec -it frr vtysh -c "show ip route"
    ```
 
-2. **Verify SiteRM can reach FRR via Ansible:**
+2. Verify SiteRM can reach FRR via Ansible:
    ```bash
    # From inside the SiteRM Frontend container:
    siterm-ansible-runner --hostname frr_router --action getfacts
    ```
 
-3. **Check the topology includes FRR node:** Log into the SiteRM Web UI and navigate to the Topology section. The FRR node should appear as a managed router.
+3. Check that the topology includes the FRR node. Log into the SiteRM Web UI and navigate to the Topology section. The FRR node should appear as a managed router.
 
 ---
 
-## Notes and Limitations
+## Notes and limitations
 
-- The FRR container must use **host networking** (`network_mode: host`). Bridge networking will not work.
-- SiteRM manages BGP prefix advertisements via Ansible — do not manually change `route-map` or `prefix-list` entries that SENSE controls, as they will be overwritten.
+- The FRR container must use host networking (`network_mode: host`). Bridge networking will not work.
+- SiteRM manages BGP prefix advertisements via Ansible, so do not manually change `route-map` or `prefix-list` entries that SENSE controls. They will be overwritten.
 - FRR supports both IPv4 and IPv6 BGP. SENSE primarily uses IPv6 for path management.
 - For FRR + DPDK (high-performance data plane with VPP), see the [Software Based Router (FRR) + DPDK](/optional-install/software-based-router-dpdk/) guide.
 - For Kubernetes deployments with Multus CNI (VPP+FRR in a pod with physical NIC passthrough), see the [Kubernetes Deployment with Multus](/optional-install/software-based-router-dpdk/#kubernetes-deployment-with-multus) section of the DPDK guide.

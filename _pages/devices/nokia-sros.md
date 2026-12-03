@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**Nokia SR-OS** (Service Router Operating System) is the network operating system for Nokia (formerly Alcatel-Lucent) 7750 SR and related service router platforms. Support for Nokia SR-OS in SENSE SiteRM is currently **in development** and is expected to be available in 2026.
+**Nokia SR-OS** (Service Router Operating System) runs on Nokia 7750 SR and related service-router platforms, formerly sold under Alcatel-Lucent. The SiteRM integration is in development and is expected in 2026.
 
 | Property | Value |
 |---|---|
@@ -27,7 +27,7 @@ sidebar:
 
 ## Current Status
 
-The `sense-nokiasros-collection` repository exists as a placeholder in preparation for future development. The collection does not yet contain implementation code. No SENSE capabilities are available for Nokia SR-OS at this time.
+The `sense-nokiasros-collection` repository is a placeholder and does not contain implementation code yet. SiteRM cannot read or configure Nokia SR-OS devices at this time.
 
 If your site requires Nokia SR-OS integration, contact the SENSE team at [sense-user@googlegroups.com](mailto:sense-user@googlegroups.com) to discuss requirements and timelines.
 

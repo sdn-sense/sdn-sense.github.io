@@ -10,15 +10,15 @@ sidebar:
 
 ## Overview
 
-**DSCP (Differentiated Services Code Point)** is a 6-bit field in the IP header that marks packets so that network equipment (routers, switches) can apply **per-hop quality-of-service** policies. When SENSE creates a path with QoS guarantees, DSCP marking ensures that every device along the network path treats the traffic according to its priority.
+**DSCP (Differentiated Services Code Point)** is a 6-bit IP-header field. Routers and switches use it to apply per-hop quality-of-service policies. SiteRM marks traffic from SENSE paths according to the requested service class.
 
-SiteRM Agent **automatically applies DSCP marking** on DTN hosts for all active deltas that have a service class. No manual configuration is needed. The Agent's Ruler component converges DSCP rules on every execution cycle, adding rules for newly activated deltas and removing stale rules when deltas are decommissioned.
+The SiteRM Agent applies DSCP marks on DTN hosts for every active delta with a service class. The Agent's Ruler reconciles the rules on each cycle: it adds rules for newly activated deltas and removes them after decommissioning. No manual setup is required.
 
 ---
 
 ## How It Works
 
-DSCP marking is driven by the **service class** (`hasService.type`) of each active delta. The SiteRM Agent uses two mechanisms depending on the path type:
+The service class in `hasService.type` selects the DSCP mark. The Agent uses a different mechanism for each path type.
 
 ### L2 Paths (VLAN interfaces)
 
@@ -60,7 +60,7 @@ ip6tables -t mangle -A OUTPUT \
   -j DSCP --set-dscp 46
 ```
 
-Key details:
+The L3 rules have these constraints:
 - Rules go in the **mangle** table, **OUTPUT** chain (marks locally-originated traffic)
 - Each rule is tagged with a structured comment (`SENSE_<type>_DSCP<value>_<uuid>`) for identification
 - Rules are applied idempotently: the Agent checks if a rule already exists before adding
@@ -81,7 +81,7 @@ The following DSCP values are applied automatically based on the delta's service
 
 The TOS byte is the DSCP value left-shifted by 2 bits (DSCP occupies the upper 6 bits of the TOS/Traffic Class byte). For example, DSCP 46 = `0x2E`, shifted left by 2 = `0xB8`.
 
-If a delta does not specify a service class, it defaults to `bestEffort` (DSCP 0), which is functionally a no-op since DSCP 0 is the default for unmarked traffic.
+A delta without a service class defaults to `bestEffort` (DSCP 0), the normal value for unmarked traffic.
 
 **Reference:** [IETF RFC 2474](https://datatracker.ietf.org/doc/html/rfc2474) defines the DSCP field; [RFC 3246](https://datatracker.ietf.org/doc/html/rfc3246) defines EF behavior.
 
@@ -108,7 +108,7 @@ agent:
   nodscp: true
 ```
 
-This works the same way as the `noqos` toggle for QoS. When `nodscp` is `true`, the Agent skips all DSCP rule application (both L2 `tc` filters and L3 `ip6tables` rules) while still applying other rules (VInterfaces, Routing, QoS).
+Like the QoS `noqos` toggle, `nodscp: true` skips L2 `tc` filters and L3 `ip6tables` rules while leaving VInterface, routing, and QoS rules enabled.
 
 Note that the `norules` toggle is an outer gate -- when `norules: true`, all rule enforcement is disabled, including DSCP, regardless of the `nodscp` setting.
 

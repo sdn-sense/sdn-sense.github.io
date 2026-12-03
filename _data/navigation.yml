@@ -27,24 +27,24 @@ docs:
     children:
       - title: "Stable Release: 1.6.5"
         url: /docs/stable-release/
-      - title: "Quick-Start Guide"
+      - title: "Quick Start"
         url: /install-quick-start/
-      - title: "Supported network devices"
+      - title: "Supported Network Devices"
         url: /getting-started/install-supported-network-devices/
-      - title: "Example: L3 Deployment (8 Servers)"
+      - title: "L3 Deployment Example"
         url: /getting-started/l3-deployment-example/
 
   - title: SiteRM Customization
     children:
-      - title: "Directory Layout"
+      - title: "Configuration Layout"
         url: "/customization/configuration-layout/"
-      - title: "Frontend"
+      - title: "Frontend Configuration"
         url: "/customization/configuration-frontend/"
-      - title: "Agent"
+      - title: "Agent Configuration"
         url: "/customization/configuration-agent/"
-      - title: "Debugger"
+      - title: "Debugger Configuration"
         url: "/customization/configuration-debugger/"
-      - title: "Advanced Options"
+      - title: "Advanced Frontend Configuration"
         url: "/customization/configuration-advanced/"
       - title: "Authentication"
         url: "/customization/authentication/"
@@ -53,31 +53,31 @@ docs:
 
   - title: "SiteRM Installation Guides"
     children:
-      - title: "Frontend (SiteRM-FE)"
+      - title: "Frontend"
         url: /main-install/frontend/
-      - title: "Agent (SiteRM-Agent)"
+      - title: "Agent"
         url: /main-install/agent/
-      - title: "Debugger (SiteRM-Debugger)"
+      - title: "Debugger"
         url: /main-install/debugger/
       - title: "Node Exporter"
         url: /main-install/node-exporter/
     
   - title: "SiteRM Update Guides"
     children:
-      - title: "Frontend (SiteRM-FE)"
+      - title: "Frontend"
         url: /main-update/frontend/
-      - title: "Agent (SiteRM-Agent)"
+      - title: "Agent"
         url: /main-update/agent/
-      - title: "Debugger (SiteRM-Debugger)"
+      - title: "Debugger"
         url: /main-update/debugger/
       - title: "Node Exporter"
         url: /main-update/node-exporter/
 
   - title: "SiteRM Optional Installation"
     children:
-      - title: "Software Based Router (FRR)"
+      - title: "Software Router (FRR)"
         url: /optional-install/software-based-router/
-      - title: "Software Based Router (FRR) + DPDK"
+      - title: "Software Router (FRR + DPDK)"
         url: /optional-install/software-based-router-dpdk/
       - title: "Custom SNMP Exporter"
         url: /optional-install/custom-snmp-exporter/
@@ -96,7 +96,7 @@ docs:
         url: /operational/topology-view/
       - title: "How to Announce Downtime"
         url: /operational/how-to-announce-downtime/
-      - title: "Common Issues and Troubleshooting"
+      - title: "Common Issues"
         url: /operational/common-issues/
       - title: "Error Code Reference (exccode)"
         url: /operational/error-codes/

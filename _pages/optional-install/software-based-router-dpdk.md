@@ -10,13 +10,13 @@ sidebar:
 
 ## Overview
 
-This guide extends the [Software Based Router (FRR)](/optional-install/software-based-router/) guide by adding **VPP (Vector Packet Processor)** as a high-performance DPDK-based data plane. The combination of FRR (control plane) and VPP (data plane) creates a software router capable of line-rate packet forwarding, suitable for 10/40/100 Gbps science network links.
+This guide adds VPP (Vector Packet Processor) as a DPDK data plane to the [FRR software router](/optional-install/software-based-router/). FRR runs the control plane while VPP forwards packets on 10, 40, or 100 Gbps science-network links.
 
-**What is VPP?** VPP (fd.io Vector Packet Processor) is an open-source framework based on DPDK (Data Plane Development Kit) that bypasses the Linux kernel for packet forwarding, achieving near wire-speed performance on commodity hardware.
+VPP is an open-source packet-processing framework built on DPDK. It forwards packets in user space instead of through the Linux kernel.
 
-**What is DPDK?** DPDK (Data Plane Development Kit) is a set of libraries that allow user-space applications to directly control NICs, bypassing the Linux kernel network stack. This eliminates interrupt overhead and enables sustained multi-gigabit forwarding.
+DPDK is a set of libraries through which user-space applications control NICs directly. Bypassing the kernel network stack removes interrupt overhead from the forwarding path.
 
-**Architecture with FRR + VPP:**
+FRR and VPP split the work this way:
 ```
 ┌─────────────────────────────────────────┐
 │  FRR (Control Plane)                    │
@@ -34,15 +34,15 @@ This guide extends the [Software Based Router (FRR)](/optional-install/software-
 
 ---
 
-## When to Use This Setup
+## When to use this setup
 
-Use FRR + VPP when:
-- Your site requires **10 Gbps or higher** routing throughput
+Use FRR with VPP when:
+- Your site requires 10 Gbps or higher routing throughput
 - You are using testbed resources (e.g., FABRIC nodes) with dedicated NICs
 - Standard Linux kernel forwarding is a bottleneck
 - You want jumbo frame support (MTU 9000) at line rate
 
-Use plain FRR (without VPP) when:
+Use plain FRR when:
 - Throughput requirements are below ~5 Gbps
 - The Linux kernel routing stack is sufficient
 - Simpler deployment is preferred
@@ -51,9 +51,9 @@ Use plain FRR (without VPP) when:
 
 ## Prerequisites
 
-- A Linux host with a **DPDK-compatible NIC** (Intel X710, X520, ConnectX-5, etc.)
-- The NIC must have **IOMMU** enabled in the host BIOS (`intel_iommu=on` kernel parameter)
-- The host kernel must support **hugepages** (required by DPDK)
+- A Linux host with a DPDK-compatible NIC (Intel X710, X520, ConnectX-5, etc.)
+- The NIC must have IOMMU enabled in the host BIOS (`intel_iommu=on` kernel parameter)
+- The host kernel must support hugepages (required by DPDK)
 - Docker or Docker Compose installed
 - FRR already installed (see the [FRR installation guide](/optional-install/software-based-router/))
 - SSH access from the SiteRM Frontend
@@ -62,7 +62,7 @@ Use plain FRR (without VPP) when:
 
 ## Step 1 — Prepare the Host
 
-### Enable Hugepages
+### Enable hugepages
 
 VPP requires hugepages for its memory model. Configure them permanently:
 
@@ -109,7 +109,7 @@ lspci -n -s 01:00.0
 echo "8086 1572" > /sys/bus/pci/drivers/vfio-pci/new_id
 ```
 
-**Important:** Once bound to DPDK, the NIC is **no longer visible to the Linux kernel** — it will disappear from `ip link show`. VPP will own it directly.
+**Important:** once bound to DPDK, the NIC is no longer visible to the Linux kernel and disappears from `ip link show`. VPP owns it directly.
 
 ---
 
@@ -133,7 +133,7 @@ apt-get install -y vpp vpp-plugin-core
 
 VPP configuration is split into startup configuration and runtime interface setup.
 
-### Startup Configuration (`/etc/vpp/startup.conf`)
+### Startup configuration (`/etc/vpp/startup.conf`)
 
 ```
 unix {
@@ -177,7 +177,7 @@ buffers {
 systemctl enable --now vpp
 ```
 
-### Configure VPP Interfaces at Runtime
+### Configure VPP interfaces at runtime
 
 Use the VPP CLI (`vppctl` or `vpp_api_test`) to set up interfaces:
 
@@ -205,9 +205,9 @@ show interface address
 
 ## Step 4 — Configure FRR alongside VPP
 
-FRR handles the **control plane** (BGP route exchange). Follow the FRR installation guide for the Docker Compose setup, but make one important change: since VPP owns the NIC, FRR uses a separate interface (such as a loopback or a Linux TAP/MEMIF interface created by VPP) for BGP peering.
+FRR handles BGP route exchange. Follow the FRR installation guide for the Docker Compose setup, but give FRR a separate interface for BGP peering, such as a loopback or a Linux TAP/MEMIF interface created by VPP. VPP owns the data NIC.
 
-**Important:** Do NOT bind the interface used for BGP management traffic to DPDK — only the high-speed data interfaces should be DPDK-managed.
+Do not bind the BGP management interface to DPDK. Bind only the high-speed data interfaces.
 
 Example FRR BGP configuration for a VPP-backed router:
 
@@ -230,7 +230,7 @@ exit
 
 ## Step 5 — Configure SiteRM Frontend
 
-The Ansible inventory for an FRR+VPP node uses **the same `sense.frr.frr` plugin** as a plain FRR deployment. SENSE manages the FRR control plane; VPP data-plane changes (VLAN sub-interfaces, IP addresses) are handled via additional Ansible tasks.
+The Ansible inventory for an FRR+VPP node uses the same `sense.frr.frr` plugin as a plain FRR deployment. SENSE manages the FRR control plane; VPP data-plane changes (VLAN sub-interfaces, IP addresses) are handled via additional Ansible tasks.
 
 ```yaml
 # fe/conf/etc/ansible-conf.yaml
@@ -266,7 +266,7 @@ MAIN:
 
 ## Step 6 — Tune Interfaces for High Throughput
 
-Run the interface tuning script on each data interface **before** binding to DPDK. This sets optimal NIC parameters for jumbo frames and high queue depth:
+Run the interface tuning script on each data interface before binding to DPDK. This sets optimal NIC parameters for jumbo frames and high queue depth:
 
 ```bash
 #!/bin/bash
@@ -301,7 +301,7 @@ chmod +x tune-interface.sh
 
 ---
 
-## Kernel TCP Tuning
+## Kernel TCP tuning
 
 Apply the following sysctl settings for maximum throughput across all flows:
 
@@ -335,26 +335,26 @@ Persist these in `/etc/sysctl.conf`.
 
 After the setup is complete:
 
-1. **Verify VPP is forwarding:**
+1. Verify VPP is forwarding:
    ```bash
    vppctl show interface
    vppctl show interface address
    vppctl show ip6 fib
    ```
 
-2. **Verify FRR BGP peering:**
+2. Verify FRR BGP peering:
    ```bash
    docker exec -it frr vtysh -c "show bgp summary"
    docker exec -it frr vtysh -c "show bgp ipv6 unicast"
    ```
 
-3. **Test connectivity:**
+3. Test connectivity:
    ```bash
    ping6 <peer_IPv6_address>
    tracepath6 <remote_host>
    ```
 
-4. **Verify SENSE manages the node:**
+4. Verify SENSE manages the node:
    From SiteRM Frontend, run:
    ```bash
    siterm-ansible-runner --hostname vpp_frr_router --action getfacts
@@ -362,14 +362,14 @@ After the setup is complete:
 
 ---
 
-## Kubernetes Deployment with Multus
+## Kubernetes deployment with Multus
 
-VPP+FRR can also be deployed as a Kubernetes **StatefulSet** using [Multus CNI](https://github.com/k8snetworkplumbingwg/multus-cni) to pass physical NICs directly into the pod. This is the recommended approach for sites already managing SENSE infrastructure on Kubernetes.
+VPP+FRR can also be deployed as a Kubernetes StatefulSet using [Multus CNI](https://github.com/k8snetworkplumbingwg/multus-cni) to pass physical NICs directly into the pod. This is the recommended approach for sites already managing SENSE infrastructure on Kubernetes.
 
-**How it works:**
+The Kubernetes deployment uses these pieces:
 - `NetworkAttachmentDefinition` objects define each physical NIC attachment using the `host-device` CNI plugin
 - The DPDK NIC is passed directly into the pod (PCI passthrough via `vfio-pci`)
-- VPP inside the pod binds the NIC and creates **Linux mirror interfaces** via LCP (`lcp create`) — these are the interfaces FRR uses for BGP and routing
+- VPP inside the pod binds the NIC and creates Linux mirror interfaces via LCP (`lcp create`). These are the interfaces FRR uses for BGP and routing
 - SENSE connects to FRR via SSH on a dedicated port (22334) using the pod's IPv6 address
 
 Two variants are provided in the [vpp-frr repository](https://github.com/sdn-sense/vpp-frr):
@@ -381,11 +381,11 @@ Two variants are provided in the [vpp-frr repository](https://github.com/sdn-sen
 
 ---
 
-### Prerequisites for Kubernetes Deployment
+### Prerequisites for Kubernetes deployment
 
-- Kubernetes cluster with **Multus CNI** installed
-- Node with a **DPDK-compatible NIC** bound to `vfio-pci` (see Step 1 of bare-metal guide above)
-- **Hugepages** configured on the target node:
+- Kubernetes cluster with Multus CNI installed
+- Node with a DPDK-compatible NIC bound to `vfio-pci` (see Step 1 of bare-metal guide above)
+- Hugepages configured on the target node:
 
 ```bash
 # For 2Mi hugepages (both variants):
@@ -405,9 +405,9 @@ Persist in `/etc/default/grub`: `hugepagesz=2M hugepages=4096 hugepagesz=1G huge
 
 Uses one physical NIC passed into the pod. The NIC is attached via a `NetworkAttachmentDefinition` with static IPAM to give the pod a management IP before VPP starts.
 
-**Resources:** 32 CPU, 50Gi RAM, 1Gi hugepages-1Gi + 8Gi hugepages-2Mi
+Resources: 32 CPU, 50Gi RAM, 1Gi hugepages-1Gi + 8Gi hugepages-2Mi
 
-**Step 1 — Create the `NetworkAttachmentDefinition`:**
+Step 1: Create the `NetworkAttachmentDefinition`:
 
 ```yaml
 apiVersion: k8s.cni.cncf.io/v1
@@ -440,7 +440,7 @@ spec:
   }'
 ```
 
-**Step 2 — Create the VPP startup ConfigMap:**
+Step 2: Create the VPP startup ConfigMap:
 
 The `startup.gate` file configures VPP interfaces at startup. It runs after VPP initializes the DPDK NIC and sets up VLAN sub-interfaces:
 
@@ -466,11 +466,11 @@ set interface feature gso Ethernet1/0/0.2540 enable
 set interface ip address Ethernet1/0/0.2540 2605:9a00:10:2010::/64
 ```
 
-- **`lcp create Ethernet1/0/0 host-if e1`** — creates Linux interface `e1` mirroring the VPP interface. FRR uses `e1` for control-plane traffic.
+- `lcp create Ethernet1/0/0 host-if e1` creates Linux interface `e1` mirroring the VPP interface. FRR uses `e1` for control-plane traffic.
 - Sub-interfaces (`Ethernet1/0/0.2540`, etc.) are the SENSE-managed VLAN data paths.
 - MTU 9212 on LAN-WAN interfaces accounts for VLAN header overhead on a 9216 outer MTU.
 
-**Step 3 — Create the SSH key Secret:**
+Step 3: Create the SSH key Secret:
 
 ```yaml
 apiVersion: v1
@@ -486,7 +486,7 @@ stringData:
 
 The SiteRM Frontend connects to the VPP+FRR pod via SSH (port 22334) to run Ansible. Add the Frontend's public key here.
 
-**Step 4 — Deploy the StatefulSet:**
+Step 4: Deploy the StatefulSet:
 
 Key fields in the StatefulSet spec:
 
@@ -522,13 +522,13 @@ kubectl -n sense get pods -l app=vpp-frr
 
 ---
 
-### Variant 2: Dual NIC with Bonding (`new-vpp-frr.yaml`)
+### Variant 2: Dual NIC with bonding (`new-vpp-frr.yaml`)
 
-Uses two physical NICs that VPP bonds together in XOR/L3-4 mode for higher throughput and link redundancy. Neither NIC has IPAM — VPP handles all addressing.
+Uses two physical NICs that VPP bonds together in XOR/L3-4 mode for higher throughput and link redundancy. Neither NIC has IPAM, and VPP handles all addressing.
 
-**Resources:** 24 CPU, 24Gi RAM, 8Gi hugepages-2Mi (no 1Gi hugepages)
+Resources: 24 CPU, 24Gi RAM, 8Gi hugepages-2Mi (no 1Gi hugepages)
 
-**Two `NetworkAttachmentDefinition`s** (one per NIC, no IPAM):
+Two `NetworkAttachmentDefinition`s (one per NIC, no IPAM):
 
 ```yaml
 # Interface 1
@@ -556,7 +556,7 @@ spec:
   ]}'
 ```
 
-**VPP `startup.gate` for bonded NICs:**
+VPP `startup.gate` for bonded NICs:
 
 ```
 comment { === Interface 1 === }
@@ -594,10 +594,10 @@ set interface mtu packet 9212 BondEthernet0.2540
 set interface ip address BondEthernet0.2540 2605:9a00:10:2010::/64
 ```
 
-- **Bond mode `xor load-balance l34`** — hashes on Layer 3 (IP) + Layer 4 (TCP/UDP) for per-flow load balancing across both NICs.
+- Bond mode `xor load-balance l34` hashes on Layer 3 (IP) + Layer 4 (TCP/UDP) for per-flow load balancing across both NICs.
 - Both physical interfaces are mirrored to Linux (`e1`, `e2`), and the bond aggregate is mirrored to `bond0` for FRR.
 
-**StatefulSet** — references both Multus networks:
+StatefulSet, referencing both Multus networks:
 
 ```yaml
 annotations:
@@ -621,9 +621,9 @@ kubectl -n sense get pods -l app=vpp-frr
 
 ---
 
-### Connecting SENSE to the Kubernetes VPP+FRR Pod
+### Connecting SENSE to the Kubernetes VPP+FRR pod
 
-The pod exposes SSH on port **22334** at the IPv6 address assigned to the WAN sub-interface (e.g., `2605:9a00:10:7::1`). Configure the SiteRM Ansible inventory to reach it:
+The pod exposes SSH on port 22334 at the IPv6 address assigned to the WAN sub-interface (e.g., `2605:9a00:10:7::1`). Configure the SiteRM Ansible inventory to reach it:
 
 ```yaml
 inventory:
@@ -640,7 +640,7 @@ The SiteRM Debugger should also be deployed in the same Kubernetes network names
 
 ---
 
-### Node Pinning
+### Node pinning
 
 Both manifests use `nodeSelector` and `nodeAffinity` to pin the pod to the specific node that has the DPDK NIC bound:
 
@@ -678,7 +678,7 @@ Update these values to match the hostname of your DPDK node.
 
 ## Notes
 
-- VPP is the **data plane** only. All BGP, route-maps, and prefix lists are managed by FRR and by extension by SENSE via Ansible.
+- VPP is the data plane only. All BGP, route-maps, and prefix lists are managed by FRR and by extension by SENSE via Ansible.
 - SENSE's `sense.frr.frr` Ansible plugin targets FRR, not VPP directly. VPP interface configuration is expected to be handled separately (or via custom Ansible tasks).
 - For testbed environments (e.g., FABRIC), SmartNICs or FPGA-based NICs may have different DPDK driver requirements.
 - Reference implementation and demo playbooks are available in the [vpp-frr GitHub repository](https://github.com/sdn-sense/vpp-frr).

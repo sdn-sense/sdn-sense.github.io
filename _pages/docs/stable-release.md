@@ -10,6 +10,6 @@ sidebar:
 
 SiteRM **1.6.5** is the current production release. It was published on November 2, 2026.
 
-The release introduces the Archify topology view, idempotent delta submission, and paging for deltas and models. Sites upgrading from 1.6.4 should review the MariaDB password validation and container restart-policy notes before deployment.
+This release adds the Archify topology view, idempotent delta submission, and pagination for deltas and models. Before upgrading from 1.6.4, review the MariaDB password validation and container restart-policy notes.
 
-[Read the SiteRM 1.6.5 release article]({{ '/releases/1.6.5/' | relative_url }}) or browse the [complete release archive]({{ '/releases/' | relative_url }}).
+Read the [SiteRM 1.6.5 release article]({{ '/releases/1.6.5/' | relative_url }}) or browse the [release archive]({{ '/releases/' | relative_url }}).

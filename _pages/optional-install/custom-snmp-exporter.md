@@ -10,11 +10,12 @@ sidebar:
 
 ## Overview
 
-SiteRM Frontend has **built-in SNMP monitoring** that collects topology information, interface stats, and MAC tables from your network switches. This is configured via the `snmp_params` section of your `ansible-conf.yaml` file (see [Enable Switch Control](/customization/enable-switch-control/)).
+The SiteRM Frontend already uses SNMP to collect switch topology, interface statistics, and MAC tables. Configure that client under `snmp_params` in `ansible-conf.yaml`; see [Enable Switch Control](/customization/enable-switch-control/).
 
-A **Custom SNMP Exporter** is an additional optional component — the [Prometheus SNMP Exporter](https://github.com/prometheus/snmp_exporter) — that exposes per-interface counters, optics, CPU/memory, and other OID-based metrics from your network devices in Prometheus format. These metrics can then be visualized in Grafana dashboards alongside other site monitoring data.
+The optional [Prometheus SNMP Exporter](https://github.com/prometheus/snmp_exporter) exposes interface counters, optics, CPU and memory data, and other OID-based metrics in Prometheus format. Grafana can display these metrics alongside the rest of the site's monitoring data.
 
-**When do you need a Custom SNMP Exporter?**
+Install it if:
+
 - You want per-interface byte/packet counters from switches in Prometheus/Grafana
 - You want optical signal metrics (DWDM, SFP/QSFP power levels)
 - You want CPU and memory utilization from switches in Prometheus format
@@ -40,7 +41,7 @@ Prometheus SNMP Exporter  ← scrape config
      Grafana
 ```
 
-This complements (not replaces) the built-in SiteRM SNMP monitoring. SiteRM uses SNMP for topology discovery; the exporter provides time-series metrics for dashboards and alerting.
+The exporter provides time-series data for dashboards and alerts. SiteRM's built-in SNMP client still handles topology discovery.
 
 ---
 
@@ -101,7 +102,7 @@ The SNMP Exporter uses a `snmp.yml` configuration file that defines which OIDs t
 
 Create `/etc/snmp_exporter/snmp.yml` with modules for your switch vendor. Below are examples for the most common vendors:
 
-### SNMPv2c Configuration (Dell OS9/OS10, Arista EOS, Cisco NX-OS)
+### SNMPv2c configuration (Dell OS9/OS10, Arista EOS, Cisco NX-OS)
 
 ```yaml
 # /etc/snmp_exporter/snmp.yml
@@ -118,7 +119,7 @@ modules:
     retries: 3
 ```
 
-### SNMPv3 Configuration (Juniper Junos)
+### SNMPv3 configuration (Juniper Junos)
 
 ```yaml
 modules:
@@ -139,8 +140,9 @@ modules:
     retries: 3
 ```
 
-**Supported `auth_protocol` values:** `SHA`, `MD5`
-**Supported `priv_protocol` values:** `AES`, `DES`
+Supported `auth_protocol` values: `SHA`, `MD5`.
+
+Supported `priv_protocol` values: `AES`, `DES`.
 
 ---
 
@@ -187,7 +189,7 @@ scrape_configs:
 
 ## Step 4 — Verify the Exporter
 
-Test manually that the exporter can reach your switches:
+Confirm that the exporter can reach a switch:
 
 ```bash
 # Query the exporter for a specific switch
@@ -199,13 +201,14 @@ curl "http://localhost:9116/snmp?target=192.168.1.10&module=if_mib"
 ```
 
 Check that the exporter is running:
+
 ```bash
 curl http://localhost:9116/metrics
 ```
 
 ---
 
-## SNMP Configuration Reference
+## SNMP configuration reference
 
 SiteRM's built-in SNMP client uses `easysnmp` session parameters. The SNMP exporter uses its own names for some of them, such as the SNMPv3 security levels. The table below maps between the two:
 
@@ -220,7 +223,7 @@ For a full list of SNMPv3 session parameters supported by SiteRM's built-in SNMP
 
 ---
 
-## Useful OID References by Vendor
+## Useful OID references by vendor
 
 | Vendor | Key MIBs | OID Prefix |
 |---|---|---|
@@ -235,7 +238,7 @@ For a full list of SNMPv3 session parameters supported by SiteRM's built-in SNMP
 
 ## Troubleshooting
 
-| Symptom | Likely Cause | Resolution |
+| Symptom | Likely cause | Resolution |
 |---|---|---|
 | `Error scraping target` in Prometheus | SNMP community wrong or UDP 161 blocked | Verify community string; check firewall rules |
 | Exporter returns empty metrics | No matching OIDs walked | Use a more general module or add the correct OID walk entries |
@@ -245,9 +248,9 @@ For a full list of SNMPv3 session parameters supported by SiteRM's built-in SNMP
 
 ---
 
-## Additional Resources
+## Additional resources
 
 - [Prometheus SNMP Exporter GitHub](https://github.com/prometheus/snmp_exporter)
-- [SNMP Exporter Generator](https://github.com/prometheus/snmp_exporter/tree/main/generator) — for building custom MIB-based modules
-- [easysnmp Documentation](https://easysnmp.readthedocs.io/en/latest/) — used by SiteRM's built-in SNMP client
-- [SiteRM Enable Switch Control](/customization/enable-switch-control/) — for built-in SiteRM SNMP configuration
+- [SNMP Exporter Generator](https://github.com/prometheus/snmp_exporter/tree/main/generator): for building custom MIB-based modules
+- [easysnmp Documentation](https://easysnmp.readthedocs.io/en/latest/): used by SiteRM's built-in SNMP client
+- [SiteRM Enable Switch Control](/customization/enable-switch-control/): for built-in SiteRM SNMP configuration

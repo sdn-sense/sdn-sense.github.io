@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**FRRouting (FRR)** is an open-source IP routing protocol suite for Linux systems. SiteRM controls FRR-based software routers using the `sense.frr` Ansible collection. This collection is also used to manage FRR when combined with VPP (DPDK-accelerated data plane) for high-performance software routing.
+**FRRouting (FRR)** is an open-source IP routing protocol suite for Linux. SiteRM manages FRR-based software routers through the `sense.frr` Ansible collection. The same collection manages the FRR control plane when VPP supplies a DPDK-accelerated data plane.
 
 | Property | Value |
 |---|---|
@@ -22,7 +22,7 @@ sidebar:
 | **QoS (network-level)** | No |
 | **Ping / Traceroute** | Yes |
 
-**Note:** When used with VPP (DPDK), the same `sense.frr.frr` collection is used. The FRR instance runs alongside VPP and handles control-plane routing while VPP handles the high-performance data plane. See the [FRR + VPP DPDK guide](/optional-install/software-based-router-dpdk/) for hardware setup.
+With VPP, FRR handles control-plane routing and VPP handles the data plane. The [FRR + VPP DPDK guide](/optional-install/software-based-router-dpdk/) covers the hardware setup.
 
 ---
 
@@ -40,13 +40,13 @@ inventory:
     ssh_common_args: "-o StrictHostKeyChecking=no"
 ```
 
-**Note:** FRR devices typically do not use SNMP for monitoring. The `snmp_params` block can be omitted.
+FRR devices typically do not use SNMP monitoring, so you can omit `snmp_params`.
 
 ---
 
 ## Facts Collection
 
-SiteRM collects topology and interface information from FRR-based systems using standard Linux networking commands (executed via SSH):
+SiteRM runs standard Linux network commands over SSH to collect topology and interface data from FRR systems:
 
 ```bash
 ip addr
@@ -55,7 +55,7 @@ ip -6 r
 ip neigh
 ```
 
-Additionally, interface information is gathered from the Linux kernel filesystem:
+It reads the remaining interface data from the Linux kernel filesystem:
 
 ```
 /sys/class/net/<interface>/operstate
@@ -64,7 +64,7 @@ Additionally, interface information is gathered from the Linux kernel filesystem
 /sys/class/net/<interface>/address
 ```
 
-**Information extracted:**
+SiteRM extracts:
 - IPv4 and IPv6 addresses with subnet masks
 - IPv4 and IPv6 routing tables (all routes)
 - ARP/NDP neighbor table with MAC address mapping by VLAN
@@ -219,7 +219,7 @@ frr_s0:
 
 FRR is commonly deployed as a Docker container on a bare-metal host. Refer to the [Software Based Router (FRR) guide](/optional-install/software-based-router/) for Docker Compose deployment instructions.
 
-**Critical requirement:** FRR containers must use `network_mode: host` — bridge networking does not work because FRR needs direct access to the Linux kernel routing table.
+FRR containers must use `network_mode: host`. Bridge networking prevents FRR from accessing the Linux kernel routing table directly.
 
 ### Docker + VPP (DPDK, bare-metal)
 
@@ -249,7 +249,7 @@ See the [FRR + VPP DPDK guide](/optional-install/software-based-router-dpdk/#kub
 
 ---
 
-## Required Kernel Modules for QoS (Agent-side)
+## Required kernel modules for QoS (Agent-side)
 
 When the SiteRM Agent runs on the same host as FRR, host-level QoS (Linux TC / FireQOS) requires these kernel modules:
 
@@ -267,10 +267,10 @@ modprobe sch_htb sch_sfq ifb sch_ingress cls_u32 act_mirred
 
 ## Known Limitations and Notes
 
-- **No network-level QoS**: QoS rate limiting on FRR is applied at the Linux host level by the SiteRM Agent (using `tc`/FireQOS), not at the FRR/switch level.
-- **BGP Multipath**: Supported via ECMP in FRR. Multiple BGP peers for the same destination will create multipath routes.
-- **VRF isolation**: Linux VRF (via L3 master devices) is required for VRF-scoped routing. Ensure VRF interfaces are created before FRR attempts to add VRF-scoped routes.
-- **Host networking required**: FRR Docker deployments must use `network_mode: host` for the container to access the host's VLAN interfaces and routing tables.
+- QoS rate limiting on FRR is applied at the Linux host level by the SiteRM Agent (using `tc`/FireQOS), not at the FRR/switch level.
+- BGP multipath works through ECMP in FRR. Multiple BGP peers for the same destination create multipath routes.
+- VRF-scoped routing needs Linux VRF (via L3 master devices). Make sure the VRF interfaces are created before FRR attempts to add VRF-scoped routes.
+- FRR Docker deployments must use `network_mode: host` so the container can reach the host's VLAN interfaces and routing tables.
 
 ---
 

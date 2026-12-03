@@ -8,15 +8,13 @@ sidebar:
   nav: "docs"
 ---
 
-**IMPORTANT: DO NOT UPLOAD ANY SECRETS OR PASSOWRDS, ANSIBLE CONFIGURATION WITH PASSWORD/SSH KEY TO PUBLIC REPOS**. For more details about Ansible configuration, see here: [Supported Network Devices](/getting-started/install-supported-network-devices/)
+Never commit passwords, private keys, or Ansible credentials to a public repository. See [Supported Network Devices](/getting-started/install-supported-network-devices/) for Ansible configuration details.
 
 ## Main Site directory
 
-* All configuration files must be valid YAML format.
-* Default values are not required to be set in the configuration file. (unless you want to override the default value)
-* Configuration file must be stored in a Github/Gitlab repository under /\<SITENAME>/ directory.
-* SENSE team maintains Github repository for Site configurations here: [SiteRM Configuration repo](https://github.com/sdn-sense/rm-configs)
-* /\<SITENAME>/ directory must contain a `mapping.yaml` file with the following format:
+SiteRM configuration files must be valid YAML. Store them in a GitHub or GitLab repository under a `/<SITENAME>/` directory. Omit settings that should keep their defaults.
+
+The SENSE team maintains the public [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs). Each site directory needs a `mapping.yaml` file in this format:
 
 ```yaml
 ---
@@ -32,9 +30,9 @@ sidebar:
   type: Agent
 ```
 
-**Note on directory naming:** The `config` directory name can be anything — it is mapped to the host by its MD5 hash, not by the directory name. The preferred convention is to use the FQDN hostname as the directory name (e.g., `red-xfer1.example.edu/`). Many existing sites use a numbered convention like `Agent01/`, `Agent02/`, etc. Either approach works; pick whichever is most readable for your site. When adding multiple DTNs, each one gets its own directory and mapping entry.
+The `config` directory name does not identify the host; the MD5 key in `mapping.yaml` does. An FQDN such as `red-xfer1.example.edu/` is usually easiest to recognize, though numbered directories such as `Agent01/` also work. Give every DTN its own directory and mapping entry.
 
-All sites should always have minimum one FE (Frontend). With information from notes and minimal `mapping.yaml` configuration, here is how directory structure will look like initially:
+Every site needs at least one Frontend. A minimal site directory looks like this:
 
 ```bash
 └── T3_US_SITENAME (directory)
@@ -74,13 +72,13 @@ MAIN_CONFIG_FILE: /etc/siterm-config/main.yaml
 
 ## Frontend configuration files
 
-Frontend support few configuration files inside Frontend configuration directory:
+The Frontend configuration directory contains three files:
 
-* main.yaml - Main configuration file for Frontend;
-* auth.yaml - Authentication file (allowed users/machines) to communicate with the Frontend;
-* auth-re.yaml - Authentication file (allowed users/machines) to communicate with the Frontend (Regex match supported);
+* `main.yaml`: Frontend settings
+* `auth.yaml`: exact certificate identities allowed to use the Frontend
+* `auth-re.yaml`: certificate identities matched with regular expressions
 
-All 3 files must exist in FE type directory. Directory layour will be:
+All three files must exist in a directory mapped as type `FE`:
 
 ```bash
 └── T3_US_SITENAME
@@ -94,7 +92,7 @@ All 3 files must exist in FE type directory. Directory layour will be:
 
 ## Agent configuration files
 
-Agent stores only one file: `main.yaml` with full main configuration details for Frontend. Directory structure with new Agent configuration file:
+Each Agent directory contains one file, `main.yaml`, with that Agent's configuration:
 
 ```bash
 └── T3_US_SITENAME
@@ -109,4 +107,4 @@ Agent stores only one file: `main.yaml` with full main configuration details for
 
 ## Debugger configuration files
 
-Debugger could have it's own configuration file, but generally, this is not required. Debugger is expected to run on the same node as Agent, in this case Debugger can point to the same configuration file as Agent.
+A Debugger can have its own configuration file, but normally shares the Agent's `main.yaml` on the same node.

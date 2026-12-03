@@ -10,56 +10,54 @@ sidebar:
 
 <!-- markdownlint-disable MD036 -->
 
-## Debugging SiteRM Issues
+## Debugging SiteRM issues
 
-If you encounter failures or issues with SiteRM, this guide provides debugging steps and potential fixes.
+Start with the Frontend Web UI and AutoGOLE dashboard. They show which service failed, its latest message, and whether the problem affects one host or the whole site.
 
 ## SiteRM Frontend
 
-SiteRM provides several ways to monitor your endpoints. Each SiteRM Frontend runs a Frontend Web UI. You can identify the Web UI URL from the Git configuration; for example, for Caltech see: [FE-Config.yaml](https://github.com/sdn-sense/rm-configs/blob/master/T2_US_Caltech/FE/main.yaml#L5).
+Every SiteRM Frontend serves a Web UI at the `webdomain` URL in its Git configuration. For example, see Caltech's [`FE/main.yaml`](https://github.com/sdn-sense/rm-configs/blob/master/T2_US_Caltech/FE/main.yaml#L5).
 
-The SiteRM Frontend issues a JWT and every API call carries it. You obtain a token in one of two ways, and your identity must be authorized before it is accepted:
+Every Frontend API call carries a JWT. The Frontend issues one through either of these authorized flows:
 
-- **Machine-to-machine (X.509 cert-challenge):** Agents, debuggers, and automated services sign a challenge with their host key and receive a token. The certificate DN must be whitelisted in the FE auth config in GitHub: [FE-Auth.yaml](https://github.com/sdn-sense/rm-configs/blob/master/T2_US_Caltech/FE/auth.yaml)
-- **User / password:** Human users log in and receive a token. Contact the Frontend administrator to create an account or grant the required permissions.
+- Machine-to-machine (X.509 cert-challenge): agents, debuggers, and automated services sign a challenge with their host key and receive a token. The certificate DN must be whitelisted in the FE auth config in GitHub: [FE-Auth.yaml](https://github.com/sdn-sense/rm-configs/blob/master/T2_US_Caltech/FE/auth.yaml)
+- User / password: human users log in and receive a token. Contact the Frontend administrator to create an account or grant the required permissions.
 
-SiteRM Frontend Web UI provides real-time monitoring of the site, including status, connectivity, and overall system health. Key features include:
+The Web UI shows:
 
 ![alt]({{ site.url }}{{ site.baseurl }}/images/SiteRM-FE.png "SiteRM Frontend Web UI")
 
-- **Topology** – Displays the current network topology, including all known switches, servers, enabled ports, and WAN connections.
-- **Frontend Configuration** – Shows the current runtime configuration for the Frontend and registered agents. Allows reloading configuration from GitHub or deleting a host.
-- **Service States** – Shows the status of each service running at the site.
-- **Models** – Displays the latest site models in MRML, Turtle, and JSON-LD formats, representing site topology back to the SENSE Orchestrator.
-- **Deltas** – Tracks all deltas submitted by the SENSE Orchestrator (e.g., create VLAN, remove VLAN, set IP).
-- **Active Requests** – Shows active SENSE requests in JSON format.
-- **Debugging Tools** – Allows on-demand diagnostics such as ping, traceroute, ARP, ethr, FDT, and iperf3 tests.
-- **Change Active Start/End** – Adjusts start/end times for active SENSE requests, useful during site drain or cleanup.
+- Topology: known switches, servers, enabled ports, and WAN connections.
+- Frontend Configuration: runtime configuration for the Frontend and registered Agents, with controls to reload from GitHub or delete a host.
+- Service States: current state of each site service.
+- Models: recent topology models in MRML, Turtle, and JSON-LD.
+- Deltas: changes submitted by the SENSE Orchestrator, such as creating or removing a VLAN or setting an IP address.
+- Active Requests: active SENSE requests in JSON.
+- Debugging Tools: on-demand ping, traceroute, ARP, ethr, FDT, and iperf3 tests.
+- Change Active Start/End: start and end times for active requests during a site drain or cleanup.
 
-The top-right corner of the Web UI shows system status, including Alive, Ready, Readiness, and Liveness. It also provides a link to Swagger documentation, Prometheus URL.
+The top-right status panel shows Alive, Ready, Readiness, and Liveness, with links to the Swagger documentation and Prometheus endpoint.
 
-## Autogole Monitoring and Slack Alerts
+## AutoGOLE monitoring and Slack alerts
 
-The SENSE team maintains Autogole monitoring, where each site has a dedicated dashboard and automated Slack alerts for site issues. All sites and their status can be viewed here: [Autogole monitoring](https://autogole-grafana.nrp-nautilus.io). For automated alerts, please join the following [Slack channel](https://join.slack.com/t/autogolealarms/shared_invite/zt-3lh9omgrm-GXCaaHgZWX7MJC3drYNaOw)
+The SENSE team maintains an [AutoGOLE dashboard](https://autogole-grafana.nrp-nautilus.io) and sends site alerts to the [AutoGOLE Alarms Slack workspace](https://join.slack.com/t/autogolealarms/shared_invite/zt-3lh9omgrm-GXCaaHgZWX7MJC3drYNaOw).
 
-Access requires SENSE-O account, create one if needed.
+Dashboard access requires a SENSE-O account.
 
-![alt]({{ site.url }}{{ site.baseurl }}/images/Autogole-mon.png "Autogole monitoring view")
+![AutoGOLE monitoring dashboard]({{ site.url }}{{ site.baseurl }}/images/Autogole-mon.png "AutoGOLE monitoring view")
 
-Some errors are described below, but not all. This documentation is continuously improved.
-
-Since SiteRM 1.6.3, most service states reported here also carry a stable numeric `exccode` — see the [Error Code Reference](/operational/error-codes/) for the full list and what each one means.
+The entries below cover common failures. Since SiteRM 1.6.3, most service states also carry a stable numeric `exccode`; use the [error code reference](/operational/error-codes/) when the message is not listed here.
 
 ---
 
-## Kubernetes Installation Issues
+## Kubernetes installation issues
 
 **Error** `INSTALLATION FAILED: create: failed to create: Request entity too large: limit is 3145728
 `
 
 **Cause**:  The Helm chart or generated Kubernetes resources exceed the API server size limit.
 
-**Resolution** is to use helm template and apply directly.
+**Resolution:** Use `helm template` and apply the output directly.
 
 ```bash
 helm template ... | kubectl apply -f -
@@ -74,7 +72,7 @@ kubectl apply -f deployment.yaml
 
 ---
 
-## Docker Startup Failure (Frontend)
+## Docker startup failure (Frontend)
 
 ```text
 ERROR: Configuration file ../conf/etc/ansible-conf.yaml was not modified. SiteRM will fail to start.
@@ -87,7 +85,7 @@ ERROR: Configuration file ../conf/etc/ansible-conf.yaml was not modified. SiteRM
 
 ---
 
-## Config Fetcher Missing Mapping File
+## Config fetcher missing mapping file
 
 ```text
 Config fetcher is still running. Check stdout/stderr.
@@ -112,7 +110,7 @@ Exception: Mapping file /tmp/git_config/<SITE_NAME>/mapping.yaml does not exist.
 
 ---
 
-## PluginException: Interface Not Found
+## PluginException: interface not found
 
 ```text
 SiteRMLibs.CustomExceptions.PluginException: Interface enp1s0np0 was not found on the system. Misconfiguration
@@ -128,7 +126,7 @@ SiteRMLibs.CustomExceptions.PluginException: Interface enp1s0np0 was not found o
 
 ---
 
-## Interface Down
+## Interface down
 
 ```text
 Interface {interface} is not up. Check why interface is down.
@@ -140,7 +138,7 @@ Interface {interface} is not up. Check why interface is down.
 
 ---
 
-## Oversubscription Warning
+## Oversubscription warning
 
 ```text
 Interface {key} has no remaining reservable capacity! Oversubscribed?
@@ -152,7 +150,7 @@ Interface {key} has no remaining reservable capacity! Oversubscribed?
 
 ---
 
-## VLAN Range Not Defined
+## VLAN range not defined
 
 ```text
 Interface {key} has no VLAN range list defined!
@@ -164,9 +162,9 @@ Interface {key} has no VLAN range list defined!
 
 ---
 
-## No Remaining VLANs
+## No remaining VLANs
 
-### Error Message
+### Error message
 
 ```text
 No remaining VLANs in VLAN range list for interface {key}. All used?
@@ -178,7 +176,7 @@ No remaining VLANs in VLAN range list for interface {key}. All used?
 
 ---
 
-## VLAN Manually Configured
+## VLAN manually configured
 
 ```text
 VLAN {vlan} is configured manually on {host}. It does not originate from a delta.
@@ -188,22 +186,22 @@ VLAN {vlan} is configured manually on {host}. It does not originate from a delta
 
  **Resolution**
 
-- **Host:** Delete manually configured VLANs:
+- Host: delete manually configured VLANs:
 
   ```bash
   ip link delete vlan.XXXX
   ```
 
-- **Switch:** Remove the VLAN from the device configuration.
+- Switch: remove the VLAN from the device configuration.
 
-Check logs why deletion failed:
+Check the logs to see why deletion failed:
 
 - Host: `/var/log/siterm-agent/Ruler/api.log`
 - Switch: `/var/log/siterm-site-fe/{LookUpService,ProvisioningService}/api.log`
 
 ---
 
-## BGP Monitoring Data Stale
+## BGP monitoring data stale
 
 ```text
 BGP monitoring for {host} did not update in the last {N} minutes. Skipping.
@@ -211,6 +209,6 @@ BGP monitoring for {host} did not update in the last {N} minutes. Skipping.
 
 **Cause:** The Prometheus exporter (`SNMPMonitoring`) only trusts a `bgpmon` row for up to `BGP_MONITORING_DOWN_TIMEOUT` (70 minutes). `BGPMonitoring` itself runs on an hourly cycle (or sooner, on an active BGP delta change), so seeing this once in a while as the two cycles drift apart is normal, not an error.
 
-**Resolution:** If this persists well past 70 minutes for a host with an active BGP delta, check the `BGPMonitoring` service logs for that site — it likely stopped updating that host's `bgpmon` row (an Ansible failure, or the host dropping out of scope).
+**Resolution:** If this persists well past 70 minutes for a host with an active BGP delta, check the `BGPMonitoring` service logs for that site. It likely stopped updating that host's `bgpmon` row (an Ansible failure, or the host dropping out of scope).
 
 ---

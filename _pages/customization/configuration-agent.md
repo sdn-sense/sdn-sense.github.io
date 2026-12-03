@@ -8,13 +8,15 @@ sidebar:
   nav: "docs"
 ---
 
-## Intro
+<a id="intro"></a>
 
-As higlighted in [Directory layour](/customization/configuration-layout/) page, Agent support only one configuration file inside the configuration directory:
+## Configuration files
 
-* main.yaml - Main configuration file for Agent;
+An Agent reads one file from its configuration directory:
 
-File must exist in the Agent directory. Directory layout will be:
+* `main.yaml`: settings for that Agent
+
+The file must be inside the Agent directory described in [Configuration Layout](/customization/configuration-layout/):
 
 ```bash
 └── T3_US_SITENAME
@@ -24,7 +26,7 @@ File must exist in the Agent directory. Directory layout will be:
     └── mapping.yaml (file)
 ```
 
-Below you will find details for configuration parameters and available options.
+The tables below describe the available settings.
 
 ## Manual file mode
 
@@ -61,13 +63,13 @@ manualConfig:
 
 | Key | Required | Default | Description |
 | --- | --- | --- | --- |
-| `ip` | Yes | - | IP of the host. This is used as unique identifier for an Agent during registration to the frontend |
-| `sitename`  | Yes | - | Sitename in format of `T<level>_<country_2_letter>_<facility_name>`. It must match Sitename configured for Frontend |
-| `webdomain` | Yes | - | Frontend full HTTP URL. |
+| `ip` | Yes | - | Host IP address. The Frontend uses it as the Agent's unique identifier during registration. |
+| `sitename`  | Yes | - | Site name in the form `T<level>_<two-letter-country>_<facility>`. It must match the Frontend's `sitename`. |
+| `webdomain` | Yes | - | Full URL of the Frontend. |
 | `logDir` | No | `/var/log/siterm-agent/` | Directory for Agent logs. |
 | `logLevel` | No | `INFO` | Logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`). |
 | `privatedir` | No | `/opt/siterm/config/` | Base directory for runtime artifacts. |
-| `node_exporter` | No | - | Node exporter hostname:port. See [Node Exporter Installation](/main-install/node-exporter/) |
+| `node_exporter` | No | - | Node Exporter host and port. See [Node Exporter Installation](/main-install/node-exporter/). |
 
 ---
 
@@ -75,32 +77,34 @@ manualConfig:
 
 | Key | Required | Default | Description |
 | --- | --- | --- | --- |
-| `interfaces` | Yes | - | List of all interfaces for SENSE to control |
-| `hostname` | Yes | - | Full qualified hostname |
+| `interfaces` | Yes | - | Interfaces that SENSE may control. |
+| `hostname` | Yes | - | Fully qualified hostname. |
 
 ---
 
 ### `MAIN.<PORT_NAME>`
 
-All interfaces listed under `MAIN.agent.interfaces` require to have configuration for each port. Port configuration parameters:
+Every interface listed under `MAIN.agent.interfaces` needs a matching `MAIN.<PORT_NAME>` section:
 
 | Key | Required | Default | Description |
 | --- | --- | --- | --- |
-| `switch` | Yes | - | Name of the switch the host port is connected to |
-| `port` | Yes | - | Name of the switch port the host port is connected to |
-| `vlan_range` | Yes | - | VLAN range per interface for SENSE Control. This tells which VLANs are allowed to be created on the interface by SENSE between one or more ports. Supports comma and dash syntax (`100-200,300`). |
+| `switch` | Yes | - | Switch connected to this host interface. |
+| `port` | Yes | - | Port on that switch. |
+| `vlan_range` | Yes | - | VLANs SENSE may create on this interface. Supports comma-and-dash syntax such as `100-200,300`. |
 
-### 8.3 `MAIN.qos`
+<a id="83-mainqos"></a>
 
-This controls QoS parameters for any SENSE created paths. More detailed QoS behavior defined in [Quality of Service page](/operational/quality-of-service/)
+### `MAIN.qos`
+
+This section controls host-level QoS for paths created by SENSE. [Quality of Service](/operational/quality-of-service/) explains how each policy behaves.
 
 | Key | Required | Default | Description |
 | --- | --- | --- | --- |
-| `policy` | Yes | - | Which policy to use: hostlevel or privatens. In most cases, use hostlevel, if your Host sees all IPs at the host. In case Private network namespaces used, use privatens. See [Quality of Service page](/operational/quality-of-service/) for more details |
-| `qos_params` | No | `mtu 9000 mpu 9000 quantum 200000 burst 300000 cburst 300000 qdisc sfq balanced` | Quality of service parameters. These are tuned for high-throughput transfers, see this for more details: [Quality of Service page](/operational/quality-of-service/) page for more details |
-| `interfaces` | Yes | - | list all interfaces that QoS is allowed to be configured. This must include master_intf. In case bridges are used, interface_name and master_intf can be different. SiteRM requires to know which master interface carries the traffic. For more details see [Quality of Service page](/operational/quality-of-service/) |
+| `policy` | Yes | - | `hostlevel` when the host can see every managed IP; `privatens` when traffic runs in private network namespaces. |
+| `qos_params` | No | `mtu 9000 mpu 9000 quantum 200000 burst 300000 cburst 300000 qdisc sfq balanced` | Traffic-control parameters tuned for high-throughput transfers. See [Quality of Service](/operational/quality-of-service/) before changing them. |
+| `interfaces` | Yes | - | Interfaces on which SiteRM may configure QoS. Include `master_intf`. With bridges, the configured interface and `master_intf` may differ; `master_intf` identifies the interface carrying the traffic. |
 
-Example for QoS configuration:
+Example:
 
 ```yaml
 qos:

@@ -10,21 +10,21 @@ sidebar:
 
 ## Overview
 
-**Juniper Junos** is the network operating system for Juniper Networks switches and routers. SiteRM controls these devices using the `sense.junos` Ansible collection. Juniper Junos supports VLAN creation, BGP control, and BGP multipath through SENSE. Two VLAN rendering paths are supported, selected with `ansparams.vlanmode`: **standard mode** (EX/QFX switches, the default) and **MX / PTX virtual-switch mode** for Juniper MX and PTX routers.
+SiteRM manages Juniper switches and routers running Junos through the `sense.junos` Ansible collection. The integration supports VLAN creation, BGP control, and BGP multipath. Set `ansparams.vlanmode` to select the VLAN model: standard mode for EX/QFX switches (the default), or MX / PTX virtual-switch mode for MX and PTX routers.
 
 | Property | Value |
 |---|---|
-| **Ansible `network_os`** | `sense.junos.junos` |
-| **Ansible Collection** | [sense-junos-collection](https://github.com/sdn-sense/sense-junos-collection) |
-| **VLAN Creation** | Yes |
-| **BGP Control** | Yes |
-| **BGP Multipath** | Yes |
-| **QoS (network-level)** | No |
-| **Ping / Traceroute** | Yes |
+| Ansible `network_os` | `sense.junos.junos` |
+| Ansible Collection | [sense-junos-collection](https://github.com/sdn-sense/sense-junos-collection) |
+| VLAN creation | Yes |
+| BGP control | Yes |
+| BGP multipath | Yes |
+| QoS (network-level) | No |
+| Ping / traceroute | Yes |
 
 ---
 
-## Ansible Inventory Configuration
+## Ansible inventory configuration
 
 ```yaml
 inventory:
@@ -43,15 +43,15 @@ inventory:
         version: 2
 ```
 
-**Additional Junos parameters (`ansparams`):** Junos behavior is tuned per-device through optional `ansparams` fields. These live **only** in `/etc/ansible-conf.yaml`, nested under the host in the `inventory:` block shown above — `ansible-prepare.py` copies them verbatim into the generated host_vars, and both the config-apply and facts (`getfacts`) paths read them from there. They are **not** read from the SiteRM Git (`main.yaml`) switch config.
+Optional `ansparams` fields tune each Junos device. Put them under the host's `inventory` entry in `/etc/ansible-conf.yaml`, not in the SiteRM Git `main.yaml`. `ansible-prepare.py` copies them into the generated `host_vars`, where both configuration and fact collection read them.
 
 | Field | Values | Default | Purpose |
 |---|---|---|---|
 | `vlanip` | `vlan` or `irb` | `vlan` | Standard mode only. Selects whether the L3 VLAN interface is a `vlan` unit or an `irb` unit (platform-dependent). |
 | `vlanmode` | `standard`, `mx`, `ptx` | `standard` | Selects the rendering path. `mx` and `ptx` use a routing-instance `virtual-switch` (see [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode)). |
-| `routing_instance` | any name | `SENSE-Vlans` | **Optional.** Name of the `virtual-switch` routing-instance. Only consulted when `vlanmode` is `mx` or `ptx`. If omitted, defaults to `SENSE-Vlans`. |
-| `stp_enabled` | `true` or `false` | `false` | MX/PTX mode only. When `true`, emits Juniper VSTP (`protocols vstp`) interface commands per VLAN member (see [Spanning Tree (VSTP)](#spanning-tree-vstp-per-vlan-mxptx-only)). **Opt-in** — existing sites are unaffected unless explicitly enabled. |
-| `subset_config` | dict of `default` / `interfaces` / `routing` &rarr; `true`/`false` | `{}` (all enabled) | **Optional.** Per-subset on/off switch for facts collection. Omitted subsets stay enabled. Set `{routing: false}` on routers where `show route all | display xml` is slow enough to hit the persistent-CLI timeout and disrupt the other subsets. See [Facts Collection](#facts-collection). |
+| `routing_instance` | any name | `SENSE-Vlans` | Optional. Name of the `virtual-switch` routing-instance. Only consulted when `vlanmode` is `mx` or `ptx`. If omitted, defaults to `SENSE-Vlans`. |
+| `stp_enabled` | `true` or `false` | `false` | MX/PTX mode only. When `true`, emits Juniper VSTP (`protocols vstp`) interface commands per VLAN member (see [Spanning Tree (VSTP)](#spanning-tree-vstp-per-vlan-mxptx-only)). Opt-in; existing sites are unaffected unless explicitly enabled. |
+| `subset_config` | dict of `default` / `interfaces` / `routing` &rarr; `true`/`false` | `{}` (all enabled) | Optional. Per-subset on/off switch for facts collection. Omitted subsets stay enabled. Set `{routing: false}` on routers where `show route all | display xml` is slow enough to hit the persistent-CLI timeout and disrupt the other subsets. See [Facts Collection](#facts-collection). |
 
 ```yaml
 # In /etc/ansible-conf.yaml, under inventory.<host>:
@@ -72,9 +72,9 @@ inventory:
 
 ---
 
-## Facts Collection
+## Facts collection
 
-SiteRM executes the following commands to collect topology and interface information from Juniper Junos devices (output is in JSON/XML format):
+SiteRM runs these commands to collect topology and interface data from Junos. The commands return JSON or XML:
 
 ```bash
 show version | display json
@@ -91,7 +91,7 @@ For routing facts:
 show route all | display xml
 ```
 
-**Subsets can be disabled per host** via `ansparams.subset_config` (a dict of `default` / `interfaces` / `routing` &rarr; `true`/`false`; omitted subsets stay enabled). The subsets always run in a fixed order — `default`, then `interfaces`, then `routing` — so a slow `routing` collection cannot delay or disrupt the interface facts. On a full-table router `show route all | display xml` can exceed the persistent-connection command timeout; when that happens it also poisons the shared CLI session for whatever runs next, so on such devices set:
+Use `ansparams.subset_config` to disable a facts subset per host. The dictionary accepts `default`, `interfaces`, and `routing` with `true` or `false` values; omitted subsets stay enabled. They run in that order, leaving the slow `routing` collection until last. On a full-table router, `show route all | display xml` can exceed the persistent-connection timeout and leave the shared CLI session unusable. Disable routing facts on such devices:
 
 ```yaml
 ansparams:
@@ -99,7 +99,7 @@ ansparams:
     routing: false
 ```
 
-**VLAN listing depends on `vlanmode`:** the `show vlans detail` command above is used in `standard` mode. In `mx`/`ptx` mode the VLAN-listing command is scoped to the routing-instance (`routing_instance`, default `SENSE-Vlans`):
+VLAN listing depends on `vlanmode`. The `show vlans detail` command above is used in `standard` mode. In `mx`/`ptx` mode the VLAN-listing command is scoped to the routing-instance (`routing_instance`, default `SENSE-Vlans`):
 
 | `vlanmode` | VLAN-listing command |
 |---|---|
@@ -109,20 +109,20 @@ ansparams:
 
 All other facts commands (version, ethernet-switching table, interfaces, LLDP, AE interfaces, routes) are identical across modes.
 
-**Information extracted:**
+SiteRM extracts:
 - System version, hardware platform, serial number
 - Interface details: description, MAC, MTU, operational status, IPv4/IPv6 addresses, VRF assignments
 - VLAN membership and ethernet switching tables
 - Aggregated Ethernet (AE/LAG) interface details
-- LLDP neighbors: remote hostname, port, chassis ID — used for topology stitching
+- LLDP neighbors, including the remote hostname, port, and chassis ID used to stitch the topology
 - Full routing table (all VRFs)
 
-### Switchport Detection
+### Switchport detection
 
 SiteRM only includes a port in the topology model if the facts collection recognizes it as a switchport; otherwise the port is dropped with a warning ("Its status not switchport") unless the device has `allports: true` set. Junos detection differs by platform:
 
-- **Standard mode (EX/QFX)**: a port is a switchport when its `show interfaces` output has a logical unit with address family `ethernet-switching` configured.
-- **MX / PTX**: these platforms never configure `ethernet-switching` on ports destined for a VLAN service — they use `encapsulation vlan-bridge` inside a `virtual-switch` routing-instance instead (see [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode)). SiteRM instead treats a port as switchport-capable when its `Link-level type` is `Flexible-Ethernet`, e.g.:
+- Standard mode (EX/QFX): a port is a switchport when its `show interfaces` output has a logical unit with address family `ethernet-switching` configured.
+- MX / PTX: these platforms use `encapsulation vlan-bridge` inside a `virtual-switch` routing-instance instead of configuring `ethernet-switching` on VLAN-service ports (see [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode)). SiteRM treats a port as switchport-capable when its `Link-level type` is `Flexible-Ethernet`, for example:
   ```
   show interfaces ae14 | match "Link-level"
     Link-level type: Flexible-Ethernet, MTU: 9192, Speed: 400Gbps, ...
@@ -131,17 +131,17 @@ SiteRM only includes a port in the topology model if the facts collection recogn
 
 ---
 
-## VLAN Creation and Deletion (Standard Mode)
+## VLAN creation and deletion (standard mode)
 
-Juniper Junos uses a **set-style** configuration syntax (not the line-by-line CLI of other platforms). All commands are `set` or `delete` statements.
+Juniper Junos uses a set-style configuration syntax (not the line-by-line CLI of other platforms). All commands are `set` or `delete` statements.
 
-This section covers **standard mode** (`vlanmode: standard`, the default), used on EX/QFX/SRX/ELS platforms. For MX and PTX routers that drive VLANs through a `virtual-switch` routing-instance, see [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode) below.
+This section covers standard mode (`vlanmode: standard`, the default), used on EX/QFX/SRX/ELS platforms. For MX and PTX routers that drive VLANs through a `virtual-switch` routing-instance, see [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode) below.
 
-### L3 Interface Mode: `vlan` vs `irb`
+### L3 interface mode: `vlan` vs `irb`
 
 Juniper devices use either a `vlan` logical unit or an `irb` (Integrated Routing and Bridging) unit for L3 VLAN interfaces, depending on the platform:
-- **EX series switches**: Typically use `vlan` units
-- **QFX series switches**: Typically use `irb` units
+- EX series switches typically use `vlan` units
+- QFX series switches typically use `irb` units
 
 The mode is configured under `ansparams.vlanip` in `/etc/ansible-conf.yaml`.
 
@@ -190,7 +190,7 @@ delete interfaces irb unit 3607
 
 ## MX / PTX Virtual-Switch Mode
 
-Juniper **MX** and **PTX** routers do not use the `family ethernet-switching` VLAN model of the EX/QFX switches. Instead, SiteRM places SENSE VLANs inside a dedicated `virtual-switch` **routing-instance** and bridges tagged sub-units into it. This path is selected per-device with `ansparams.vlanmode`:
+Juniper MX and PTX routers do not use the `family ethernet-switching` VLAN model of the EX/QFX switches. Instead, SiteRM places SENSE VLANs inside a dedicated `virtual-switch` routing-instance and bridges tagged sub-units into it. This path is selected per-device with `ansparams.vlanmode`:
 
 | `vlanmode` | Platform | Routing-instance keyword |
 |---|---|---|
@@ -199,9 +199,9 @@ Juniper **MX** and **PTX** routers do not use the `family ethernet-switching` VL
 
 The two modes are structurally identical; only the keyword inside the routing-instance differs (`bridge-domains` for MX, `vlans` for PTX).
 
-### Routing-Instance Name (`routing_instance`)
+### Routing-instance name (`routing_instance`)
 
-The name of the `virtual-switch` routing-instance is set with `ansparams.routing_instance`. **This field is optional — when omitted it defaults to `SENSE-Vlans`.** Set it explicitly only if the site uses a different routing-instance name.
+Set the `virtual-switch` routing-instance name with `ansparams.routing_instance`. It defaults to `SENSE-Vlans`, so specify it only when the site uses another name.
 
 ```yaml
 junos_s0:
@@ -210,9 +210,9 @@ junos_s0:
     # routing_instance: SENSE-Vlans   # optional; defaults to SENSE-Vlans when omitted
 ```
 
-### Naming Convention
+### Naming convention
 
-In MX/PTX mode, the VLAN object name follows the **`VLAN-<id>`** format (uppercase, hyphen) — for example `VLAN-1323` — rather than the `Vlan<id>` / `Vlan_<id>` form used in standard mode.
+In MX/PTX mode, VLAN object names use uppercase `VLAN-<id>` with a hyphen, for example `VLAN-1323`. Standard mode uses `Vlan<id>` or `Vlan_<id>`.
 
 ### Create VLAN — MX (example: `VLAN-1323`, members `ae14` and `ae4`)
 
@@ -260,9 +260,9 @@ delete interfaces et-0/0/1 unit 1326
 delete routing-instances SENSE-Vlans vlans VLAN-1326
 ```
 
-On teardown only the bridge-domain/vlan object and its member sub-units are removed; the parent routing-instance itself is **never** deleted. The `set routing-instances <ri> instance-type virtual-switch` line is emitted on every push (it is idempotent in Junos) so the routing-instance always exists before VLAN objects reference it.
+On teardown only the bridge-domain/vlan object and its member sub-units are removed; the parent routing-instance itself is never deleted. The `set routing-instances <ri> instance-type virtual-switch` line is emitted on every push (it is idempotent in Junos) so the routing-instance always exists before VLAN objects reference it.
 
-### Custom Routing-Instance Name
+### Custom routing-instance name
 
 When `routing_instance` is set explicitly, that name replaces `SENSE-Vlans` everywhere in the output:
 
@@ -276,9 +276,9 @@ set interfaces ae0 unit 100 encapsulation vlan-bridge
 set interfaces ae0 unit 100 vlan-id 100
 ```
 
-### Spanning Tree (VSTP) per VLAN (MX/PTX only)
+### Spanning tree (VSTP) per VLAN (MX/PTX only)
 
-MX/PTX virtual-switch mode can optionally enable Juniper VSTP (VLAN Spanning Tree Protocol) on each VLAN's member interfaces, for loop protection within the routing-instance. This is controlled with `ansparams.stp_enabled` and is **opt-in** — disabled by default, so existing sites are unaffected unless a site explicitly sets it to `true`.
+MX/PTX virtual-switch mode can enable Juniper VSTP (VLAN Spanning Tree Protocol) on each VLAN member to protect against loops within the routing-instance. Set `ansparams.stp_enabled: true` to enable it. The default is `false`.
 
 ```yaml
 junos_s0:
@@ -287,7 +287,7 @@ junos_s0:
     stp_enabled: true      # optional; mx/ptx only, defaults to false
 ```
 
-When enabled, one `vstp vlan <id> interface <member>` command is emitted per tagged member, **in addition to** the existing VLAN-creation commands — using the bare interface name, not the `<port>.<vlanid>` sub-unit:
+When enabled, SiteRM adds one `vstp vlan <id> interface <member>` command per tagged member to the VLAN creation commands. It uses the bare interface name, not the `<port>.<vlanid>` sub-unit:
 
 ```bash
 set routing-instances SENSE-Vlans protocols vstp vlan 1323 interface ae14
@@ -302,16 +302,16 @@ delete routing-instances SENSE-Vlans protocols vstp vlan 1323 interface ae4
 delete routing-instances SENSE-Vlans protocols vstp vlan 1323
 ```
 
-`stp_enabled` has no effect in `standard` mode — standard mode doesn't use a `virtual-switch` routing-instance, so there is no `protocols vstp vlan <id>` to configure it under.
+`stp_enabled` has no effect in `standard` mode because that mode has no `virtual-switch` routing-instance under which to configure `protocols vstp vlan <id>`.
 
-### Limitations in MX/PTX Mode
+### Limitations in MX/PTX mode
 
-- **No L3 / IRB termination**: MX/PTX mode renders L2 bridging only. The `vlan`/`irb` L3 interface logic (and `ansparams.vlanip`) applies to standard mode only.
-- **No QoS**: SENSE QoS rate-limiting uses `family ethernet-switching` filters, which are standard-mode only. The QoS block is skipped entirely when `vlanmode` is `mx` or `ptx`.
+- No L3 / IRB termination: MX/PTX mode renders L2 bridging only. The `vlan`/`irb` L3 interface logic (and `ansparams.vlanip`) applies to standard mode only.
+- No QoS: SENSE QoS rate-limiting uses `family ethernet-switching` filters, which are standard-mode only. The QoS block is skipped entirely when `vlanmode` is `mx` or `ptx`.
 
 ---
 
-## BGP Configuration
+## BGP configuration
 
 Juniper Junos BGP configuration is also expressed in `set` style. SENSE uses a named BGP group (`SENSE-BGP-<groupName>`) to manage all SENSE BGP peers.
 
@@ -355,7 +355,7 @@ delete policy-options prefix-list sense-abc123-to 2605:d9c0:2:fff1::/64
 
 ---
 
-## Ping and Traceroute
+## Ping and traceroute
 
 SENSE can issue active probes from Juniper Junos devices (requires IP assigned to a SENSE VLAN interface).
 
@@ -369,7 +369,7 @@ ping inet6 fc00:0:0:0:0:0:0:17 count 10 wait 5
 ping inet 10.0.0.1 count 10 wait 5
 ```
 
-**Note:** Juniper uses `inet6`/`inet` keywords and `count`/`wait` (not `-c`/`-i` flags). VRF is not part of the ping command syntax in Junos — source routing is handled via routing-instance configuration.
+Junos uses the `inet6` and `inet` keywords with `count` and `wait`, not `-c` and `-i`. Its ping syntax does not include a VRF; routing-instance configuration handles source routing.
 
 ### Traceroute
 
@@ -383,7 +383,7 @@ traceroute inet 10.0.0.1
 
 ---
 
-## Switch Configuration in `main.yaml`
+## Switch configuration in `main.yaml`
 
 ```yaml
 junos_s0:
@@ -407,20 +407,20 @@ junos_s0:
 
 ---
 
-## Known Limitations and Notes
+## Known limitations and notes
 
-- **`vlan` vs `irb` mode**: The L3 interface type must match the platform. EX series uses `vlan` units; QFX series uses `irb` units. Misconfiguration will result in the interface being created without L3 connectivity. Configure `ansparams.vlanip` in `/etc/ansible-conf.yaml` accordingly.
-- **`vlanmode` (standard vs mx/ptx)**: Defaults to `standard`. Set `mx` or `ptx` for MX/PTX routers that drive VLANs through a `virtual-switch` routing-instance — see [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode). The `routing_instance` name is optional and defaults to `SENSE-Vlans`.
-- **Switchport detection differs by mode**: standard mode requires an `ethernet-switching` family; MX/PTX instead relies on `Link-level type: Flexible-Ethernet` — see [Switchport Detection](#switchport-detection). A port that doesn't match either is excluded from the topology model unless `allports: true`.
-- **`stp_enabled` (mx/ptx only)**: Defaults to `false` (opt-in). Set `true` to have SiteRM configure Juniper VSTP per VLAN member for loop protection — see [Spanning Tree (VSTP) per VLAN](#spanning-tree-vstp-per-vlan-mxptx-only).
-- **BGP group name**: All SENSE BGP peers on a device share the same BGP group (`SENSE-BGP-DEFAULT` by default). The group name can be customized via the `groupName` parameter if needed.
-- **No QoS**: Juniper Junos does not support SENSE QoS rate limiting. Traffic shaping must be configured independently. In `mx`/`ptx` mode the QoS block is skipped entirely.
-- **Commit required**: Junos uses a commit-based configuration model. The Ansible collection handles the commit automatically after applying configuration.
-- **LLDP**: Required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
+- `vlan` vs `irb` mode: the L3 interface type must match the platform. EX series uses `vlan` units; QFX series uses `irb` units. Misconfiguration will result in the interface being created without L3 connectivity. Configure `ansparams.vlanip` in `/etc/ansible-conf.yaml` accordingly.
+- `vlanmode` (standard vs mx/ptx): defaults to `standard`. Set `mx` or `ptx` for routers that put VLANs in a `virtual-switch` routing-instance. See [MX / PTX Virtual-Switch Mode](#mx--ptx-virtual-switch-mode). The optional `routing_instance` name defaults to `SENSE-Vlans`.
+- Switchport detection differs by mode: standard mode requires an `ethernet-switching` family, while MX/PTX relies on `Link-level type: Flexible-Ethernet`. See [Switchport Detection](#switchport-detection). A port that matches neither rule is excluded from the topology model unless `allports: true`.
+- `stp_enabled` (mx/ptx only): defaults to `false`. Set it to `true` to configure Juniper VSTP per VLAN member for loop protection. See [Spanning Tree (VSTP) per VLAN](#spanning-tree-vstp-per-vlan-mxptx-only).
+- BGP group name: all SENSE BGP peers on a device share the same BGP group (`SENSE-BGP-DEFAULT` by default). The group name can be customized via the `groupName` parameter if needed.
+- No QoS: Juniper Junos does not support SENSE QoS rate limiting. Traffic shaping must be configured independently. In `mx`/`ptx` mode the QoS block is skipped entirely.
+- Commit required: Junos uses a commit-based configuration model. The Ansible collection handles the commit automatically after applying configuration.
+- LLDP: required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
 
 ---
 
-## Useful Links
+## Useful links
 
 - [sense-junos-collection GitHub](https://github.com/sdn-sense/sense-junos-collection)
 - [Juniper Junos CLI Reference](https://www.juniper.net/documentation/us/en/software/junos/cli-reference/)

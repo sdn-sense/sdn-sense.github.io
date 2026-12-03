@@ -8,19 +8,19 @@ sidebar:
   nav: "docs"
 ---
 
-Before deploying SiteRM, please consult with the SENSE team to ensure orchestration needs, policy, and security requirements: **sense-info@es.net**
+Before you deploy SiteRM, contact the SENSE team at **sense-info@es.net** to review orchestration, policy, and security requirements.
 
 A SiteRM deployment consists of three services:
 
 ## Frontend
 
-The **SiteRM Frontend** is the control and coordination endpoint for a site. It is responsible for:
+The **SiteRM Frontend** is the site's control and coordination endpoint. It:
 
-- Communication with SENSE Orchestrator(s)
-- Accepting and validating requested deltas (state changes)
-- Preparing the site resource model
-- Coordinating LAN-level switch control and BGP Control
-- Aggregating configuration and state from all DTNs and Agents
+- Communicates with SENSE Orchestrators
+- Accepts and validates requested deltas (state changes)
+- Prepares the site resource model
+- Coordinates LAN-level switch control and BGP control
+- Aggregates configuration and state from all DTNs and Agents
 
 **At least one Frontend is required per administrative domain.**
 
@@ -28,18 +28,18 @@ The **SiteRM Frontend** is the control and coordination endpoint for a site. It 
 
 ## Agent
 
-The **SiteRM Agent** runs on each DTN or host that SiteRM monitors or controls. It is responsible for:
+The **SiteRM Agent** runs on each DTN or host that SiteRM monitors or controls. It:
 
-- Gathering DTN and host-level information
-- Creating and managing VLAN interfaces
-- Applying QoS and traffic control policies
-- Reporting telemetry and state to the Frontend
+- Collects DTN and host information
+- Creates and manages VLAN interfaces
+- Applies QoS and traffic-control policies
+- Reports telemetry and state to the Frontend
 
 ---
 
 ## Debugger
 
-The **SiteRM Debugger** provides active diagnostics and probing capabilities. The Debugger typically runs alongside the Agent on each DTN or host. It is responsible for tests like:
+The **SiteRM Debugger** runs active diagnostics, usually alongside the Agent on each DTN or host. It supports:
 
 - iPerf tests
 - FDT tests
@@ -48,14 +48,14 @@ The **SiteRM Debugger** provides active diagnostics and probing capabilities. Th
 
 ## Configuration files
 
-- In most cases, SiteRM Frontend and Agent configuration files are stored in a central GitHub repository [here](https://github.com/sdn-sense/rm-configs/). If required, you can store this on your own repository.
-- Each service periodically pulls the latest configuration from remote repository (default: once per hour)
-- Configuration changes are picked up automatically
+- Most sites keep Frontend and Agent configuration in the central [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs/). You can use your own repository if needed.
+- Each service pulls the latest configuration from the remote repository once per hour by default.
+- Services apply changed configuration automatically.
 
 Notes:
 
-- Frontend and Agent use their own configuration files
-- The Debugger does not require a separate configuration file
+- Frontend and Agent use separate configuration files.
+- Debugger can reuse its Agent's configuration file.
 
 ---
 
@@ -63,7 +63,7 @@ Notes:
 
 ### Frontend Firewall Requirements
 
-The Frontend must have outbound connectivity to the following services. Access may be restricted to specific nodes.
+The Frontend needs outbound access to the following services. You may restrict access to these hosts.
 
 - **Production Orchestrator**
   - `sense-o.es.net` (ports 8080, 8443)
@@ -77,23 +77,23 @@ The Frontend must have outbound connectivity to the following services. Access m
 
 ### Agent Firewall Requirements
 
-- All deployed Agents must be able to reach the Frontend on port **443** (HTTPS).
+- Every Agent must be able to reach the Frontend on port **443** (HTTPS).
 
 ## Installation Methods
 
-SiteRM supports the following installation methods:
+You can install SiteRM with:
 
 - Kubernetes (via Helm)
 - Docker
 
-While each site hardware and network topology is different. Proceed to component-specific documentation for detailed configuration files, installation steps, examples, and operational details. Start with:
+Each site's hardware and topology differ. Use the component guides for configuration, installation, examples, and operational details:
 
-* [Configuration preparation](/customization/configuration-layout/)
-* [Frontend Installation](/main-install/frontend/)
-* [Agent Installation](/main-install/agent/)
-* [Debugger Installation](/main-install/debugger/)
-* [Node Exporter Installation](/main-install/node-exporter/)
-* Host and Switch configuration tunings
+- [Prepare the configuration](/customization/configuration-layout/)
+- [Install the Frontend](/main-install/frontend/)
+- [Install the Agent](/main-install/agent/)
+- [Install the Debugger](/main-install/debugger/)
+- [Install Node Exporter](/main-install/node-exporter/)
+- Tune the hosts and switches for your site.
 
 For a complete worked example (IPv6 allocation, router configuration, DNS, certificates, storage redirector and SiteRM configuration for 8 storage servers), see [Example: L3 Deployment](/getting-started/l3-deployment-example/).
 
@@ -102,15 +102,15 @@ For a complete worked example (IPv6 allocation, router configuration, DNS, certi
 
 ### Configuration preparation
 
-- Fork Github Configuration repo under your own username: [sdn-sense/rm-configs](https://github.com/sdn-sense/rm-configs/fork)
-- Once forked, clone repository to your computer:
+- Fork [sdn-sense/rm-configs](https://github.com/sdn-sense/rm-configs/fork) into your GitHub account.
+- Clone the fork:
 
 ```bash
 GIT_USERNAME=<REPLACE_ME_TO_GIT_USERNAME>
 git clone https://github.com/${GIT_USERNAME}/rm-configs
 ```
 
-- Create new site directory. You can use an existing site as a starting point (e.g. `T2_US_Nebraska`) or create the directory structure manually:
+- Create a site directory. Copy an existing site such as `T2_US_Nebraska`, or create the directory structure yourself:
 
 ```bash
 SITENAME="T3_US_ExampleSite" # Replace sitename to T<1|2|3>_<COUNTRY_CODE>_<SITENAME>
@@ -121,7 +121,7 @@ cp -R T2_US_Nebraska $SITENAME
 mkdir -p $SITENAME/FE
 ```
 
-The minimum required layout inside `$SITENAME/` is:
+The minimum layout under `$SITENAME/` is:
 ```
 mapping.yaml        # MD5 → config directory mapping
 FE/main.yaml        # Frontend configuration
@@ -129,14 +129,13 @@ FE/auth.yaml        # Authorized X.509 DNs
 Agent01/main.yaml   # Agent configuration (one per DTN host)
 ```
 
-- Decide where you will run Frontend. Frontend can run anywhere (on the same nodes as Agents) or have an individual Node/VM/Kubernetes container. You need to know the FQDN Hostname Frontend will be deployed on. For steps below, we will use `sense-site.sdn-sense.dev` hostname.
+- Choose where to run the Frontend. It can share a node with an Agent or run on a dedicated node, VM, or Kubernetes workload. The remaining steps use `sense-site.sdn-sense.dev` as the Frontend FQDN.
 
 ```bash
 SENSE_FQDN="sense-site.sdn-sense.dev"
 ```
 
-- Modify `mapping.yaml` file inside the new Sitename directory:
-  - Change md5 for Frontend to the MD5 hash of the Frontend FQDN hostname. Use the `md5-gen.py` helper script included in the repo:
+- Edit `mapping.yaml` in the new site directory. Set the Frontend `md5` to the MD5 hash of its FQDN. The repository includes `md5-gen.py`:
 
 ```bash
 # From inside the rm-configs checkout:
@@ -145,21 +144,21 @@ python3 md5-gen.py "${SENSE_FQDN}"
 # INPUT: sense-site.sdn-sense.dev MD5: a1b2c3d4e5f6...
 ```
 
-  - Copy the hex string after `MD5:` and paste it as the `md5` value in `mapping.yaml`.
-  - Change maintainer to either person's FirstName LastName, or email address for administrators;
+- Copy the hexadecimal string after `MD5:` into the `md5` value in `mapping.yaml`.
+- Set `maintainer` to an administrator's name or email address.
 
-- Modify `FE/main.yaml` file inside the new Sitename directory:
-  - Change all `T0_XX_REPLACEME` with your SITENAME, same as your directory name;
-  - Change `REPLACE_ME_WEB_DOMAIN` to URL where the Frontend will be running. For example, based on the steps above, it should be: `"https://sense-site.sdn-sense.dev:443"`;
-  - Change `REPLACE_ME_DOMAIN_NAME` to your sites top level domain name. Based on the steps above, it should be: `sdn-sense.dev`
-  - Update `latitude` and `longitude` for your Site location.
+- Edit `FE/main.yaml` in the new site directory:
+  - Replace every `T0_XX_REPLACEME` with the site name used for the directory.
+  - Replace `REPLACE_ME_WEB_DOMAIN` with the Frontend URL, such as `"https://sense-site.sdn-sense.dev:443"`.
+  - Replace `REPLACE_ME_DOMAIN_NAME` with the site's top-level domain, such as `sdn-sense.dev`.
+  - Set `latitude` and `longitude` for the site.
 
-- Get certificate for your host. Preferrable to use any official Certificate Authority (CA) certificate, like:
-  - Incommon IGTF: See OSG Documentation for requesting certificates: [link](https://osg-htc.org/docs/security/host-certs/incommon/)
-  - Let's Encrypt: See Let's Encrypt documentation: [link](https://letsencrypt.org/getting-started/)
-  - Other: Please follow the procedure provided by your Certificate Authority. Be aware, that SiteRM only supports certificates that are trusted by OSG Certificate Authority Distribution. More details: [link](https://osg-htc.org/security/CaDistribution/)
+- Obtain a host certificate from a Certificate Authority (CA) trusted by the [OSG CA Distribution](https://osg-htc.org/security/CaDistribution/). Options include:
+  - InCommon IGTF: follow the [OSG certificate instructions](https://osg-htc.org/docs/security/host-certs/incommon/).
+  - Let's Encrypt: follow the [Let's Encrypt instructions](https://letsencrypt.org/getting-started/).
+  - Another trusted CA: follow that CA's issuance procedure.
 
-- Once you received certificate, execute the following command to get compat certificate DN information:
+- After receiving the certificate, print its issuer and subject in the required format:
 
 ```bash
 CERT_PATH=/etc/grid-security/hostcert.pem
@@ -168,7 +167,7 @@ openssl x509 -in ${CERT_PATH} -noout -issuer -subject -nameopt compat
 #subject=/CN=sense-site.sdn-sense.dev
 ```
 
-- Open `FE/auth.yaml` file inside the your Sitename directory and add new entry, based on openssl command output:
+- Add an entry to the site's `FE/auth.yaml` using the `openssl` output:
 
 ```yaml
 siterm_frontend:
@@ -179,8 +178,8 @@ siterm_frontend:
 
 `allowed_ips` can be added when access should be limited to specific client networks. If `allowed_ips` is not specified, the credential can authenticate from any client IP.
 
-- Push all configuration changes to Github repo. With this, we are ready to install SiteRM Frontend
+- Push the configuration changes to GitHub. The Frontend is now ready to install.
 
 ### SiteRM Frontend Installation
 
-Please refer to the [Frontend Installation documentation](/main-install/frontend/) for detailed installation steps, Docker and Kubernetes configuration, and post-install verification.
+Continue with the [Frontend installation guide](/main-install/frontend/) for Docker, Podman, or Kubernetes setup and post-installation checks.

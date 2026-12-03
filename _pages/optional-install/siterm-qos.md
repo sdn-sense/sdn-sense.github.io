@@ -11,9 +11,9 @@ sidebar:
 
 ## Overview
 
-`siterm-qos` shapes SENSE Layer 3 traffic inside one network namespace, for example in an XRootD pod on Multus. It is one Python file that does only QoS. A site can add it to its own container image and point it at the SiteRM Frontend of the site. The container does not need a SiteRM Agent.
+`siterm-qos` shapes SENSE Layer 3 traffic inside one network namespace, such as an XRootD pod on Multus. It is one Python file that does only QoS. Add it to the container image and point it at the site's SiteRM Frontend; the container does not need a SiteRM Agent.
 
-The SiteRM Agent finds Layer 3 requests by the addresses of the host. A container with its own network namespace has addresses that the Agent cannot see, so the Agent does not shape its traffic. `siterm-qos` runs in the namespace of the container and does it there. The blog post [SENSE QoS on Layer 3 paths](/blog/sense-qos-layer-3/) explains the background.
+The SiteRM Agent finds Layer 3 requests through host addresses. It cannot see addresses inside a private container namespace, so it cannot shape that container's traffic. `siterm-qos` runs inside the container namespace and applies the rules there. [SENSE QoS on Layer 3 paths](/blog/sense-qos-layer-3/) explains the background.
 
 | Where the storage service runs | Use |
 | --- | --- |
@@ -180,7 +180,7 @@ Use `ip netns exec` and not `NetworkNamespacePath`. With the second one the serv
 
 ## Configuration
 
-Settings come from the command line, the environment, or a file. The command line wins over the environment, and the environment wins over the file. The file is `/etc/siterm-qos.conf`; `--config` or `SITERM_QOS_CONFIG` selects another one. It contains `KEY=VALUE` lines and accepts only the variables below. The repository has a commented [example](https://github.com/sdn-sense/siterm/blob/master/packaging/siterm-qos/siterm-qos.conf).
+Settings can come from the command line, the environment, or a file, in that order of precedence. The default file is `/etc/siterm-qos.conf`; select another with `--config` or `SITERM_QOS_CONFIG`. It accepts only the `KEY=VALUE` variables below. The repository includes a commented [example](https://github.com/sdn-sense/siterm/blob/master/packaging/siterm-qos/siterm-qos.conf).
 
 | Variable | Option | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ Containers on one worker share its NIC, and their shapers do not know about each
 | 2 workers with 100 Gbps, 2 pods each | 50000 | 200000 | 10 Gbps |
 | 4 workers with 25 Gbps, 1 pod each | 25000 | 100000 | 10 Gbps |
 
-Without `SITERM_QOS_TOTAL` the service uses the total that the Frontend reports for the range. The Frontend only counts ranges that an Agent lists under `qos.interfaces`. If there is no total at all, every container uses the full requested rate, and the log says so.
+Without `SITERM_QOS_TOTAL`, the service uses the total reported by the Frontend. The Frontend counts only ranges listed by an Agent under `qos.interfaces`. If neither source provides a total, every container uses the full requested rate and logs that decision.
 
 If a SiteRM Agent runs on the same worker, leave the container ranges out of its `qos.interfaces`. Otherwise the Agent may write a second limit on the parent interface.
 

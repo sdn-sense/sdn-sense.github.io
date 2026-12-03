@@ -10,15 +10,15 @@ sidebar:
 
 ## Overview
 
-`node_exporter` exposes host-level metrics on port **9100** (default). While this is normal Prometheus behavior, security scanners frequently flag this port due to the presence of the `/debug/pprof` endpoint — a Go runtime profiling interface that is compiled into most Go binaries, including `node_exporter`.
+`node_exporter` exposes host metrics on port **9100** by default. Security scanners often flag that port because it includes `/debug/pprof`, the Go runtime profiling endpoint compiled into `node_exporter` and most other Go binaries.
 
-**This is not a vulnerability**, but many compliance validators and vulnerability scanners treat any exposed `pprof` endpoint as a finding. The recommended approach is to restrict port 9100 to only the SiteRM Frontend (FE) host and enable the [passthrough mechanism](#architecture-passthrough-via-frontend) so that external monitoring systems never reach the agent directly.
+The endpoint is normal `node_exporter` behavior, but compliance tools may still report it. Restrict port 9100 to the SiteRM Frontend and enable [Frontend passthrough](#architecture-passthrough-via-frontend). External monitoring systems can then collect metrics without connecting to the Agent directly.
 
 ---
 
 ## Architecture: Passthrough via Frontend
 
-SiteRM's Frontend acts as a transparent proxy for node_exporter metrics. External monitoring systems (e.g., AutoGOLE Prometheus) scrape the Frontend endpoint, which forwards the request to the agent's `node_exporter` and returns the response. The agent never needs to expose port 9100 to the public internet or monitoring networks.
+The SiteRM Frontend proxies `node_exporter` metrics. AutoGOLE Prometheus and other monitoring systems scrape the Frontend, which forwards each request to the Agent's exporter. Port 9100 remains closed to the public internet and external monitoring networks.
 
 ```
 AutoGOLE Prometheus
@@ -38,7 +38,7 @@ The Frontend looks up the agent's `node_exporter` URL from the host database (po
 
 ## Step 1: Find the Frontend's IP Address
 
-Log into the **SiteRM Frontend** host/pod/container and run the following to determine its outbound IP addresses. These are the IPs that the agent's firewall must allow on port 9100. Find all Frontend IPs.
+Log in to the SiteRM Frontend host, pod, or container and find every outbound address. The Agent firewall must allow these addresses on port 9100.
 
 ```bash
 # IPv4 address of the Frontend
@@ -169,12 +169,14 @@ If you get HTTP 502, check:
 
 ---
 
-## Summary
+<a id="summary"></a>
 
-| What to do | Where |
+## Final check
+
+| Check | Where |
 |---|---|
-| Find Frontend IP | On the Frontend host: `curl -4 ifconfig.me` / `curl -6 ifconfig.me` |
-| Restrict port 9100 | On each agent/DTN: iptables or nftables, allow only Frontend IP |
-| Configure passthrough | Agent `main.yaml`: set `node_exporter` and `node_exporter_passthrough: true` |
-| Verify | `curl -k https://<FE>:8443/api/<SITE>/monitoring/prometheus/passthrough/<HOST>` |
+| Frontend addresses recorded | On the Frontend host: `curl -4 ifconfig.me` / `curl -6 ifconfig.me` |
+| Port 9100 restricted | On each Agent/DTN: allow only Frontend addresses with iptables or nftables |
+| Passthrough enabled | In Agent `main.yaml`: set `node_exporter` and `node_exporter_passthrough: true` |
+| Metrics returned | `curl -k https://<FE>:8443/api/<SITE>/monitoring/prometheus/passthrough/<HOST>` |
 

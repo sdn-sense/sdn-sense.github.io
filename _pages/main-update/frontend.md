@@ -10,34 +10,29 @@ sidebar:
 
 ## Information
 
-* **Frontend** is responsible for: communication with Orchestrator(s), Accept deltas, Prepare Model, Control switches on LAN, Get all configuration from all DTNs/Agents. Minimum one Frontend is required for a single domain.
+Each administrative domain needs at least one **SiteRM Frontend**. It communicates with Orchestrators, accepts deltas, prepares the site model, controls LAN switches, and collects configuration from DTNs and Agents.
 
-* **Installation type supported**: **Docker**, **Podman**, **Kubernetes**
-* **Certificates**: Frontend requires cert, key certificates for its services. (Let's Encrypt/InCommon)
-* **Networking**: Frontend requires some ports open (Can be limited to a specific list of nodes. See list [here](/install-quick-start/#firewall-requirements)
+Supported platforms are Docker, Podman, and Kubernetes. You need a valid certificate and private key from a CA trusted by the OSG CA Distribution, such as Let's Encrypt or InCommon. For networking, open the access listed under [Firewall requirements](/install-quick-start/#firewall-requirements); you may restrict it to the listed hosts.
 
 ## SiteRM-FE Installation First time (Docker/Podman)
 
-* Prerequisites:
-  * **Make sure you have docker/podman installed and service is up and running.**
-  * **Configuration files are present in the [SiteRM Configuration repo](https://github.com/sdn-sense/rm-configs) for your Site (Take a note of SiteName and MD5 Hash for Frontend Service). MD5 is optional - and if not specified, SiteRM will compute md5(hostname) by default. See [Configuration Layout](/customization/configuration-layout/) for details.**
-  * **You have Certificate, Key generated.**
+Before a first installation:
 
-* Clone the following repo: [https://github.com/sdn-sense/siterm-startup](https://github.com/sdn-sense/siterm-startup)
-* **It is recomended to use stable tag version. master branch is used as a developement. Look at Readme file [here](https://github.com/sdn-sense/siterm/blob/master/README.MD) to identify stable version.** Use `git fetch --all --tags` and `git checkout <tag>`
-* Modify FE Contig File in cloned repo, path:`fe/conf/etc/siterm.yaml` and specify the SiteName and MD5 parameters for Frontend (based on your `mapping.yalm` file).
-* Modify Environment file in cloned repo, path:`fe/conf/environment` and change `MARIA_DB_PASSWORD`. This can be anything secure and should not change between redeployments. From SiteRM 1.6.5 the Frontend refuses to start if it is unset, still `REPLACEME`, or contains whitespace or any of `` " ' ` \ / & $ ; | < > ( ) ``.
-* Prepare ansible configuration file at `fe/conf/etc/ansible-conf.yaml`. For more details, see [Supported network devices](/getting-started/install-supported-network-devices/) page
-* Copy Certificates to correct location:
-  * Certificate - copy to `fe/conf/etc/secret-mount/tls.crt`
-  * Key - copy to `fe/conf/etc/secret-mount/tls.key`
-* Start the service: `cd fe/docker/ && ./run.sh -i latest`
-* **NOTE** -i (image) is `latest` (most stable image).
-* **NOTE** If your network device use only IPv6 for access, add `-n host` parameter to Start the service command. Full command will be: `cd fe/docker/ && ./run.sh -i latest -n host`
+- Install Docker or Podman and start its service.
+- Add the site configuration to the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs). Record the site name and Frontend MD5. The MD5 value is optional; SiteRM uses `md5(hostname)` when you omit it. See [Configuration layout](/customization/configuration-layout/).
+- Have the certificate and private key ready.
 
-## SiteRM-FE Upgrade (Docker/Podman)
+1. Clone [siterm-startup](https://github.com/sdn-sense/siterm-startup).
+2. Check out a stable tag with `git fetch --all --tags` and `git checkout <tag>`. The `master` branch is for development; the [SiteRM README](https://github.com/sdn-sense/siterm/blob/master/README.MD) identifies the stable version.
+3. Set the site name and Frontend MD5 from `mapping.yaml` in `fe/conf/etc/siterm.yaml`.
+4. Set `MARIA_DB_PASSWORD` in `fe/conf/environment`. Keep this secure value unchanged across redeployments. SiteRM 1.6.5 and later reject an empty value, `REPLACEME`, whitespace, or any of `` " ' ` \ / & $ ; | < > ( ) ``.
+5. Prepare `fe/conf/etc/ansible-conf.yaml`; see [Supported network devices](/getting-started/install-supported-network-devices/).
+6. Copy the certificate to `fe/conf/etc/secret-mount/tls.crt` and the key to `fe/conf/etc/secret-mount/tls.key`.
+7. Start the Frontend with `cd fe/docker/ && ./run.sh -i latest`. If it reaches a network device only over IPv6, use `cd fe/docker/ && ./run.sh -i latest -n host`.
 
-Please check the [Release Notes](/docs/release-notes/) for any configuration changes required for the new version before upgrading.
+## SiteRM-FE upgrade (Docker/Podman)
+
+Read the [release notes](/docs/release-notes/) and apply any required configuration changes before upgrading.
 
 ### Upgrading from 1.6.0 or later
 
@@ -51,18 +46,18 @@ cd fe/docker/ && ./restart-new-image.sh -i latest
 
 ### Upgrading from 1.5.x or older
 
-The siterm-startup directory structure changed in 1.6.0 (certificate paths, mount names). A simple `git pull` is not sufficient — re-clone the repo and migrate your configuration:
+The `siterm-startup` directory structure changed in 1.6.0, including certificate paths and mount names. Re-clone the repository and migrate the configuration; `git pull` alone is not enough:
 
-1. **Contact the SENSE team** to cancel all active services for your site first.
+1. Contact the SENSE team to cancel all active services for your site first.
 
-2. **Clean the Frontend config and database state** (inside the container or on the host volume):
+2. Clean the Frontend config and database state (inside the container or on the host volume):
 
    ```bash
    rm -rf /opt/siterm/config/mysql/
    rm -rf /opt/siterm/config/*
    ```
 
-3. **Re-clone siterm-startup and migrate config:**
+3. Re-clone siterm-startup and migrate the config:
 
    ```bash
    mv siterm-startup siterm-startup-old
@@ -75,7 +70,7 @@ The siterm-startup directory structure changed in 1.6.0 (certificate paths, moun
    cp ~/siterm-startup-old/fe/conf/etc/grid-security/hostkey.pem secret-mount/tls.key
    ```
 
-4. **Stop and remove old containers and volumes, then start fresh:**
+4. Stop and remove old containers and volumes, then start fresh:
 
    ```bash
    docker ps -a
@@ -88,36 +83,37 @@ The siterm-startup directory structure changed in 1.6.0 (certificate paths, moun
    ./restart-new-image.sh -i latest
    ```
 
-5. **Create the initial admin user** (inside the Frontend container):
+5. Create the initial admin user (inside the Frontend container):
 
    ```bash
    siterm-usertool create <USERNAME>
    # Enter a strong password when prompted (minimum 12 characters)
    ```
 
-6. **Verify** the Web UI is accessible and the status panel (top right) shows all services as **Ready**. See [Common Issues](/operational/common-issues/) if not.
+6. Verify that the Web UI is accessible and the status panel (top right) shows all services as **Ready**. See [Common issues](/operational/common-issues/) if not.
 
 ## SiteRM-FE Installation First time (Kubernetes cluster with Helm)
 
-* Prerequisites:
-  * **Make sure you have Kubernetes cluster installed. You will need to have Kubernetes config and know namespace you want to use for deployment.**
-  * **Configuration files are present in Git Repo for your Site (Take a note of SiteName and MD5 Hash). MD5 is optional - and if not specified, SiteRM will compute md5(hostname) by default**
-  * **You have Certificate, Key available and valid (or you can use HELM Chart Certificate section if have cert-manager available).**
+Before a first installation:
 
-* Get the following override values file: [values.yaml](https://raw.githubusercontent.com/sdn-sense/helm-charts/refs/heads/main/siterm-fe/values.yaml)
-* Modify the downloaded file and specify the SiteName and MD5 parameters for that Specific Frontend and or any other parameters needed, e.g. Certificate Issuer details.
-* If done first time, install helm repo: `helm repo add siterm https://sdn-sense.dev/helm-charts`
-* Update to latest helm repo charts: `helm repo update`
-* Install the helm chart on your Kubernetes cluster: `helm install siterm siterm/siterm-fe -f values.yaml`
+- Have a working Kubernetes cluster, kubeconfig, and target namespace.
+- Add the site configuration to Git and record the site name and MD5. The MD5 value is optional; SiteRM uses `md5(hostname)` when you omit it.
+- Have a valid certificate and key, or configure the chart's certificate section if the cluster runs cert-manager.
 
-## SiteRM-FE Upgrade (Using Kubernetes with Helm)
+1. Download the chart's [values.yaml](https://raw.githubusercontent.com/sdn-sense/helm-charts/refs/heads/main/siterm-fe/values.yaml).
+2. Set the site name, Frontend MD5, certificate issuer, and other site-specific values.
+3. Add the repository once: `helm repo add siterm https://sdn-sense.dev/helm-charts`.
+4. Refresh it: `helm repo update`.
+5. Install the chart: `helm install siterm siterm/siterm-fe -f values.yaml`.
 
-* Please look for any changes required to support new release here: [Release Notes](/docs/release-notes/)
-* Update to latest helm repo charts: `helm repo update`
-* Modify the values.yaml file with new parameters or changes as per new release. (if needed)
-* Upgrade the helm chart on your Kubernetes cluster: `helm upgrade siterm siterm/siterm-fe -f values.yaml`
+## SiteRM-FE upgrade (using Kubernetes with Helm)
 
-> **Note for sites upgrading from 1.5.x:** Remove the `haproxy-ingress.github.io/ssl-passthrough: "true"` annotation from your Frontend ingress values if present — it is no longer needed and causes issues. Also clean the Frontend config before starting: `rm -rf /opt/siterm/config/mysql/ && rm -rf /opt/siterm/config/*`. After upgrade, create an admin user inside the Frontend container: `siterm-usertool create <USERNAME>` (minimum 12-character password).
+1. Review the [release notes](/docs/release-notes/) for required changes.
+2. Refresh the chart repository: `helm repo update`.
+3. Update `values.yaml` with any new or changed parameters.
+4. Upgrade the chart: `helm upgrade siterm siterm/siterm-fe -f values.yaml`.
+
+> Sites upgrading from 1.5.x must remove the `haproxy-ingress.github.io/ssl-passthrough: "true"` annotation from the Frontend ingress values. Clean the Frontend configuration before starting with `rm -rf /opt/siterm/config/mysql/ && rm -rf /opt/siterm/config/*`. After the upgrade, create an admin user inside the Frontend container with `siterm-usertool create <USERNAME>` and a password of at least 12 characters.
 
 ## Check if services are running correctly
 
@@ -136,8 +132,8 @@ kubectl exec -n sense <siterm-fe-pod> -- siterm-readiness
 kubectl exec -n sense <siterm-fe-pod> -- siterm-liveness
 ```
 
-**Verify the Web UI** is accessible at `https://<your-frontend-fqdn>:<port>` and the topology and model sections load correctly.
+Open `https://<your-frontend-fqdn>:<port>` and confirm that the topology and model sections load.
 
-**Check the release notes** for any configuration changes required for the new version: [Release Notes](/docs/release-notes/).
+Confirm that you applied the configuration changes in the [release notes](/docs/release-notes/).
 
-See [SiteRM Operations](/operational/siterm-operations/) for full details on CLI commands and monitoring.
+See [SiteRM Operations](/operational/siterm-operations/) for CLI and monitoring details.

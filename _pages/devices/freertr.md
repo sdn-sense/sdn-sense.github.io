@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**FreeRTR** is an open-source router implementation written in Java. SiteRM supports FreeRTR devices for topology visualization using the `sense.freertr` Ansible collection. FreeRTR integration is currently in early stages — only facts collection (topology visualization in MRML) is supported at this time.
+**FreeRTR** is an open-source router written in Java. SiteRM uses the `sense.freertr` Ansible collection to read FreeRTR facts and add them to the MRML topology model. The integration does not yet provision the router.
 
 | Property | Value |
 |---|---|
@@ -43,7 +43,7 @@ inventory:
 
 ## Facts Collection
 
-SiteRM executes the following commands to collect topology and interface information from FreeRTR devices:
+SiteRM runs these commands to collect topology and interface data from FreeRTR:
 
 ```bash
 show platform
@@ -68,22 +68,22 @@ For per-interface LLDP detail (one command per interface with LLDP neighbors):
 show lldp detail <interface_name>
 ```
 
-**Information extracted:**
+SiteRM extracts:
 - Platform version, hardware ID, hostname (`show platform`)
 - Full running configuration (`show running-config`)
 - Interface status, descriptions, MAC addresses, MTU, bandwidth (`show interfaces`)
 - IPv4 and IPv6 addresses per interface (`show ipv4 interface`, `show ipv6 interface`)
-- LLDP neighbors with remote hostname, port, chassis ID — used for topology stitching
+- LLDP neighbors, including the remote hostname, port, and chassis ID used to stitch the topology
 - VRF routing tables with IPv4 and IPv6 routes per VRF
 
 ---
 
 ## Current Status and Roadmap
 
-FreeRTR support in SENSE is at the **visualization-only** stage:
+FreeRTR support is limited to visualization:
 
-- **Supported**: Facts collection and topology representation in MRML model
-- **Not yet supported**: VLAN provisioning, BGP control, QoS, active probes (ping/traceroute)
+- Supported: facts collection and representation in the MRML topology model
+- Not yet supported: VLAN provisioning, BGP control, QoS, or active ping and traceroute probes
 
 Full control-plane integration (VLAN creation, BGP) is planned for a future release. If your site requires FreeRTR control, contact the SENSE team.
 
@@ -105,15 +105,15 @@ freertr_s0:
       wanlink: true
 ```
 
-**Note:** `rsts_enabled` and `private_asn` are not configured for FreeRTR since BGP control is not yet supported.
+Do not configure `rsts_enabled` or `private_asn` for FreeRTR; BGP control is not supported yet.
 
 ---
 
 ## Known Limitations and Notes
 
-- **Viz only**: FreeRTR is only used for topology discovery (MRML visualization). No provisioning operations are performed on FreeRTR devices by SENSE.
-- **LLDP required**: LLDP must be enabled on FreeRTR interfaces for automatic topology stitching with adjacent devices.
-- **Per-VRF commands**: The facts collector dynamically discovers VRFs and issues routing commands per VRF. Large numbers of VRFs will result in more SSH commands per collection cycle.
+- FreeRTR is only used for topology discovery (MRML visualization). No provisioning operations are performed on FreeRTR devices by SENSE.
+- LLDP must be enabled on FreeRTR interfaces for automatic topology stitching with adjacent devices.
+- The facts collector dynamically discovers VRFs and issues routing commands per VRF. Large numbers of VRFs will result in more SSH commands per collection cycle.
 
 ---
 

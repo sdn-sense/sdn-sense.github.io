@@ -69,7 +69,7 @@ sidebar:
 
 ---
 
-## External Tools Used by SiteRM
+## External tools used by SiteRM
 
 | Tool | Purpose | URL |
 |---|---|---|
@@ -85,7 +85,7 @@ sidebar:
 
 ---
 
-## Network Devices — Vendor Documentation
+## Network devices: vendor documentation
 
 | Vendor/OS | Documentation |
 |---|---|

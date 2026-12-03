@@ -8,7 +8,7 @@ sidebar:
   nav: "docs"
 ---
 
-Site resource manager supports the following switches and control options:
+SiteRM supports the following network platforms and control options. `1` means supported; `0` means unsupported.
 
 |      Switch OS      | Viz in MRML | VLAN Creation | VLAN Translation | Ping/Traceroute | BGP Control | BGP Multipath |      QoS      |                                          Comments                                          |
 |:-------------------:|:-----------:|:-------------:|:----------------:|:---------------:|:-----------:|:-------------:|:-------------:|:------------------------------------------------------------------------------------------:|
@@ -23,11 +23,11 @@ Site resource manager supports the following switches and control options:
 |   [FRRouting (FRR)](/devices/frr/)   |      1      |       1       |        0         |        1        |      1      |       1       |       0       |     [FRRouting Ansible Collection](https://github.com/sdn-sense/sense-frr-collection)      |
 | [FRRouting (FRR+VPP)](/devices/frr/) |      1      |       1       |        0         |        1        |      1      |       1       |       0       |     [FRRouting Ansible Collection](https://github.com/sdn-sense/sense-frr-collection)      |
 |     Mellanox OS     |      0      |       0       |        0         |        0        |      0      |       0       |       0       |                          Development, expected 2026                                        |
-|     [Nokia SR OS](/devices/nokia-sros/)     |      0      |       0       |        0         |        0        |      0      |       0       |       0       |    [Nokia SR-OS Collection](https://github.com/sdn-sense/sense-nokiasros-collection) — Development, expected 2026   |
+|     [Nokia SR OS](/devices/nokia-sros/)     |      0      |       0       |        0         |        0        |      0      |       0       |       0       |    [Nokia SR-OS Collection](https://github.com/sdn-sense/sense-nokiasros-collection). Development, expected 2026   |
 
-Here is description of each action:
+The columns mean the following:
 
-* **Viz in MRML** means that SiteRM is capable to receive configuration from the network device and represent it in MRML Model. Here is an example what commands SiteRM will execute on the Dell OS 10 device to get all information for visualization. For other devices, take a look at their individual ansible collections.
+* **Viz in MRML** means SiteRM can read the device configuration and represent it in the MRML model. On Dell OS 10, SiteRM runs these commands to collect the data. See the Ansible collection for each other device to find its command set.
 
 ```bash
   show running-config
@@ -38,7 +38,7 @@ Here is description of each action:
   show system
 ```
 
-* **VLAN Creation** means that SiteRM is capable to create and delete VLAN on the device. Here is an example of what commands SiteRM will execute on the Dell OS 10 to create or delete SENSE provisioned VLAN. Allowed IP Ranges, MTU, VRF, and allowed ports are controllable per device inside your Site GIT configuration [https://github.com/sdn-sense/rm-configs/](https://github.com/sdn-sense/rm-configs/). For other devices, look at the templates here: [https://github.com/sdn-sense/ansible-templates/tree/master/project/templates](https://github.com/sdn-sense/ansible-templates/tree/master/project/templates)
+* **VLAN Creation** means SiteRM can create and delete VLANs on the device. The example below shows the Dell OS 10 commands for a SENSE-provisioned VLAN. Your site's [Git configuration](https://github.com/sdn-sense/rm-configs/) controls the allowed IP ranges, MTU, VRF, and ports for each device. For other platforms, see the [Ansible templates](https://github.com/sdn-sense/ansible-templates/tree/master/project/templates).
 
 ```bash
 # Create
@@ -55,16 +55,16 @@ no interface vlan 3618
 # Note: It does not execute vlan deletion from switchport trunk, as Dell OS 10 takes care that automatically once vlan deleted. This might be diff for other devices, as each has unique set of commands.
 ```
 
-* **VLAN Translation** Currently not supported.
+* **VLAN Translation** is not currently supported.
 
-* **Ping/Traceroute** tells that SiteRM is capable to issue ping or traceroute (only if IP set on a specific created VLAN). Here is an example of what commands SiteRM will execute on the Dell OS 10 to Ping/Traceroute. For other devices, please look at templates here: [https://github.com/sdn-sense/ansible-templates/tree/master/project/templates](https://github.com/sdn-sense/ansible-templates/tree/master/project/templates) ending with `_ping.j2` or `_traceroute.j2`
+* **Ping/Traceroute** means SiteRM can run a ping or traceroute after assigning an IP address to the provisioned VLAN. These are the Dell OS 10 commands. For other devices, see the templates ending in `_ping.j2` or `_traceroute.j2` in the [Ansible templates repository](https://github.com/sdn-sense/ansible-templates/tree/master/project/templates).
 
 ```bash
 ping6 vrf Vrf_sense01 fc00:0:504:4000:0:0:0:2 -c 10 -i 5
 traceroute vrf Vrf_sense01 fc00:0:504:4000:0:0:0:2
 ```
 
-* **BGP Control** allows SiteRM and SENSE to control BGP on the device. Based on Sites GIT configuration, SiteRM will accept advertisements for configured ranges only. Git configuration also includes control for BGP ASN Number, allowed IPv6 ranges, allowed Private IPv6 ranges, use of vrf and vrf name. Here is an example of Dell OS 10 executed commands and for other devices, please look at templates here: [https://github.com/sdn-sense/ansible-templates/tree/master/project/templates](https://github.com/sdn-sense/ansible-templates/tree/master/project/templates)
+* **BGP Control** lets SiteRM configure BGP on the device. SiteRM accepts advertisements only for the ranges in the site's Git configuration, which also sets the BGP ASN, allowed public and private IPv6 ranges, and VRF options. The example below shows the Dell OS 10 commands. For other devices, see the [Ansible templates](https://github.com/sdn-sense/ansible-templates/tree/master/project/templates).
 
 ```bash
 #BPG Create
@@ -100,10 +100,9 @@ no ipv6 prefix-list sense-eb95dea88c650f9564357b952959e48d-from
 no ipv6 prefix-list sense-eb95dea88c650f9564357b952959e48d-to
 ```
 
-* **BGP Multipath** allows SiteRM to install multiple routes to the same destination to be used simultaneously and use paths for load balancing and redundancy. There is no special configuration and SiteRM reuses same VLAN and BGP Creation (and create multiple vlans, route-maps, prefix-list and multiple bgp peers.)
+* **BGP Multipath** lets SiteRM install several routes to the same destination for load balancing and redundancy. It needs no separate SiteRM setting. SiteRM creates the required VLANs, route maps, prefix lists, and BGP peers through the existing VLAN and BGP workflows.
 
-* **QoS** allows to control Quality of Service on the network devices. 
-The default configuration specifies the following parameters under Site Switch, which can be overridden:
+* **QoS** lets SiteRM control Quality of Service on supported network devices. The site switch configuration supplies these defaults, which a site can override:
 
 ```json
 "qos_policy": {
@@ -118,17 +117,17 @@ The default configuration specifies the following parameters under Site Switch, 
 }
 ```
 
-Most devices have certain limitations, like Dell (max 3 rate limits per port) or Arista maximum policy rate. For example:
+Device limits still apply. Dell allows at most three rate limits per port, while Arista imposes a maximum policy rate. The relevant settings are:
 
 ```bash
     max_policy_rate is the maximum police rate that can be set for a class.
     burst_size is the maximum burst size.
 ```
 
-SENSE can request one of the following bandwidth types: guaranteedCapped, softCapped, or bestEffort. When SiteRM receives a request, it calculates the bandwidth for all requests based on the following parameters:
+SENSE can request `guaranteedCapped`, `softCapped`, or `bestEffort` bandwidth. SiteRM calculates each allocation from the available port capacity and the active requests:
 
-* Available port capacity (can be overridden by RM config if the site wants to reserve a certain percentage of bandwidth for other purposes).
-* If the request is guaranteedCapped, SiteRM will add the following configuration on the Arista device:
+* Available port capacity. A site can override this value in the RM configuration to reserve part of the link for other traffic.
+* For a `guaranteedCapped` request, SiteRM adds the following Arista configuration:
 
 ```bash
     policy-map type quality-of-service SENSE_QOS
@@ -137,13 +136,13 @@ SENSE can request one of the following bandwidth types: guaranteedCapped, softCa
           police rate {GC_REQUEST_BW} mbps burst-size {BURST_SIZE} mbytes
 ```
 
-* After all guaranteedCapped allocations are configured, SiteRM calculates the remaining bandwidth:
+* After configuring all `guaranteedCapped` allocations, SiteRM calculates the remaining bandwidth:
 
 ```bash
 {NewRemainingCapacity} = {AvailablePortCapacity} - {ActiveGuaranteedCapped}
 ```
 
-* For softCapped, SiteRM will configure:
+* For `softCapped`, SiteRM configures:
 
 ```bash
    class VLAN{VLAN_ID}
@@ -152,7 +151,7 @@ SENSE can request one of the following bandwidth types: guaranteedCapped, softCa
          action set drop-precedence rate {NewRemainingCapacity} mbps burst-size {BURST_SIZE} mbytes
 ```
 
-* For bestEffort, SiteRM will configure (always allowing at least 100 Mbps, up to the maximum remaining capacity):
+* For `bestEffort`, SiteRM configures at least 100 Mbps and allows traffic to use the remaining capacity:
 
 ```bash
    class VLAN{VLAN_ID}
@@ -161,4 +160,4 @@ SENSE can request one of the following bandwidth types: guaranteedCapped, softCa
          action set drop-precedence rate {NewRemainingCapacity} mbps burst-size {BURST_SIZE} mbytes
 ```
 
-Note: SoftCapped and BestEffort are very similar in that both can reach the maximum remaining capacity of the link (excluding guaranteedCapped request). However, if both compete for bandwidth simultaneously, traffic class prioritization applies (2 vs 4), and BestEffort has lower priority than SoftCapped.
+Both `softCapped` and `bestEffort` can use the capacity left after `guaranteedCapped` requests. When they compete, the traffic classes decide priority: `bestEffort` uses class 2 and has lower priority than `softCapped` in class 4.

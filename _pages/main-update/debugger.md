@@ -10,56 +10,56 @@ sidebar:
 
 ## Information
 
-* **IMPORTANT To proceed with Debugger installation, you must already have SiteRM Frontend installed and operational. Please refer to this documentation for Frontend installation.**
+The [SiteRM Frontend](/main-install/frontend/) must be running before you install or update a Debugger.
 
-* **Debugger** is responsible for issuing iPerf, FDT, Ping, Traceroute tests. This service is optional to run at the Sites. If it is deployed, it helps SENSE team and Network administrators to identify network problems quicker. It needs to run on each DTN along to an Agent container. In case of Kubernetes and Multus deployments, it is expected to run Debugger also in each of the Multus Network Namespaces (to allow issue L3 probes).
+The optional **SiteRM Debugger** runs iPerf, FDT, ping, and traceroute tests. When you deploy it, run it beside the Agent on each DTN. In a Kubernetes deployment with Multus, run a Debugger in each Multus network namespace so it can issue Layer 3 probes.
 
-* **Installation type supported**: **Docker**, **Podman**, **Kubernetes**
-* **Certificate**: The debugger requires a host certificate and key pair. (Let's Encrypt/InCommon). Can re-use same cert/key pair as Agent.
-* **Networking**: No ports open needed
+- Supported platforms: Docker, Podman, and Kubernetes
+- Certificate: a host certificate and key pair from a CA trusted by the OSG CA Distribution, such as Let's Encrypt or InCommon; the Debugger can reuse the Agent pair
+- Networking: no inbound ports required
 
 ## SiteRM-Debugger Installation First time (Docker/Podman)
 
-* Prerequisites:
-  * **Make sure you have docker/podman installed and service is up and running.**
-  * **Configuration files are present in the [SiteRM Configuration repo](https://github.com/sdn-sense/rm-configs) for your Site (Take a note of SiteName and MD5 Hash). MD5 is optional - and if not specified, SiteRM will compute md5(hostname) by default. See [Configuration Layout](/customization/configuration-layout/) for details.**
-  * **You have Certificate, Key generated**
+Before a first installation:
 
-* Clone the following repo: [https://github.com/sdn-sense/siterm-startup](https://github.com/sdn-sense/siterm-startup)
-* **It is recomended to use stable tag version. master branch is used as a developement. Look at Readme file [here](https://github.com/sdn-sense/siterm/blob/master/README.MD) to identify stable version.** Use `git fetch --all --tags` and `git checkout <tag>`
-* Modify Debugger Contig File in cloned repo, path:`debugger/conf/etc/siterm.yaml` and specify the SiteName and MD5 parameters for that Specific Agent/DTN.
-* Copy Certificates to config location:
-  * Certificate - copy to `debugger/conf/etc/secret-mount/tls.crt`
-  * Key - copy to `debugger/conf/etc/secret-mount/tls.key`
-* Start the service: `cd agent/docker/ && ./run.sh -i latest`
+- Install Docker or Podman and start its service.
+- Add the site configuration to the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs). Record the site name and Agent MD5. The MD5 value is optional; SiteRM uses `md5(hostname)` when you omit it. See [Configuration Layout](/customization/configuration-layout/).
+- Have the certificate and private key ready.
 
-## SiteRM-Debugger Upgrade (Docker/Podman)
+1. Clone [siterm-startup](https://github.com/sdn-sense/siterm-startup).
+2. Check out a stable tag with `git fetch --all --tags` and `git checkout <tag>`. The `master` branch is for development; the [SiteRM README](https://github.com/sdn-sense/siterm/blob/master/README.MD) identifies the stable version.
+3. Set the site name and Agent MD5 in `debugger/conf/etc/siterm.yaml`.
+4. Copy the certificate to `debugger/conf/etc/secret-mount/tls.crt` and the key to `debugger/conf/etc/secret-mount/tls.key`.
+5. Start the service: `cd agent/docker/ && ./run.sh -i latest`.
 
-* Please look for any changes required to support new release here: [https://github.com/sdn-sense/siterm/tags](https://github.com/sdn-sense/siterm/tags)
-* **It is recomended to use stable tag version. master branch is used as a developement. Look at Readme file [here](https://github.com/sdn-sense/siterm/blob/master/README.MD) to identify stable version.** Use `git fetch --all --tags` and `git checkout <tag>`
-* Pull latest runtime version by issuing: `git pull` inside siterm-startup repo directory;
-* Once all changes are done as noted in a new release description, proceed to restart the service: `cd agent/docker/ && ./restart-new-image.sh -i latest`.
+## SiteRM-Debugger upgrade (Docker/Podman)
+
+1. Review the [release tags](https://github.com/sdn-sense/siterm/tags) for required configuration changes.
+2. Check out the stable release tag with `git fetch --all --tags` and `git checkout <tag>`; do not deploy `master` as a stable release.
+3. Run `git pull` in the `siterm-startup` checkout.
+4. Apply the documented changes, then restart: `cd agent/docker/ && ./restart-new-image.sh -i latest`.
 
 ## SiteRM-Debugger Installation (Kubernetes cluster with Helm)
 
-* Prerequisites:
-  * **Make sure you have Kubernetes cluster installed. You will need to have Kubernetes config and namespace you want to use.**
-  * **Configuration files are present in Git Repo for your Site (Take a note of SiteName and MD5 Hash). Debugger does not require individual config file and can re-use same agent MD5**
-  * **You have Certificate, Key generated or if you have Issuer/ClusterIssuer on your Kubernetes cluster, you can use HELM to generate new certificates**
+Before a first installation:
 
-* Download the following override values file: [values.yaml](https://github.com/sdn-sense/helm-charts/blob/main/siterm-debugger/values.yaml)
-* Modify the downloaded file and specify the SiteName and MD5 parameters for that Specific Agent/DTN and or any other parameters needed, e.g. Certificate Issuer details.
-* **IMPORTANT: In case deploying multiple debuggers and re-use same configuration file, make sure to specify `customPodName`. See details inside values.yaml file.**
-* If done first time, install helm repo: `helm repo add siterm https://sdn-sense.dev/helm-charts`
-* Update to latest helm repo charts: `helm repo update`
-* Install the helm chart on your Kubernetes cluster: `helm install siterm siterm/siterm-debugger -f values.yaml`
+- Have a working Kubernetes cluster, kubeconfig, and target namespace.
+- Add the site configuration to Git and record the site name and Agent MD5. The Debugger reuses the Agent configuration and does not need its own file.
+- Have the certificate and key ready, or configure an Issuer or ClusterIssuer so Helm can create them.
+
+1. Download the chart's [values.yaml](https://github.com/sdn-sense/helm-charts/blob/main/siterm-debugger/values.yaml).
+2. Set the site name, Agent MD5, certificate issuer, and other site-specific values.
+3. If several Debuggers reuse one configuration file, give each one a `customPodName`; `values.yaml` documents the field.
+4. Add the repository once: `helm repo add siterm https://sdn-sense.dev/helm-charts`.
+5. Refresh it: `helm repo update`.
+6. Install the chart: `helm install siterm siterm/siterm-debugger -f values.yaml`.
 
 ## SiteRM-Debugger Upgrade (Using Kubernetes cluster with Helm)
 
-* Please look for any changes required to support new release here: [https://github.com/sdn-sense/siterm/releases](https://github.com/sdn-sense/siterm/releases)
-* Update to latest helm repo charts: `helm repo update`
-* Modify the values.yaml file with new parameters or changes as per new release. (if needed)
-* Upgrade the helm chart on your Kubernetes cluster: `helm install siterm siterm-agent/siterm-debugger -f values.yaml`
+1. Review the [releases](https://github.com/sdn-sense/siterm/releases) for required configuration changes.
+2. Refresh the chart repository: `helm repo update`.
+3. Update `values.yaml` with any new or changed parameters.
+4. Apply the chart command: `helm install siterm siterm-agent/siterm-debugger -f values.yaml`.
 
 ## Check if services are running correctly
 
@@ -78,8 +78,8 @@ kubectl exec -n sense <siterm-debugger-pod> -- siterm-readiness
 kubectl exec -n sense <siterm-debugger-pod> -- siterm-liveness
 ```
 
-**Verify the Debugger is available** via the Frontend Web UI — go to the **Debug** section and confirm the DTN appears as a valid source for ping/traceroute/iperf tests.
+Open **Debug** in the Frontend Web UI and confirm that the DTN appears as a source for ping, traceroute, and iperf tests.
 
-**Check the release notes** for any configuration changes required: [Release Notes](/docs/release-notes/).
+Confirm that you applied the configuration changes in the [release notes](/docs/release-notes/).
 
-See [SiteRM Operations](/operational/siterm-operations/) for full details.
+See [SiteRM Operations](/operational/siterm-operations/) for CLI and monitoring details.

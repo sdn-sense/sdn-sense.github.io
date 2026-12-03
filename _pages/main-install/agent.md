@@ -10,60 +10,60 @@ sidebar:
 
 ## Information
 
-* **IMPORTANT To proceed with Agent installation, you must already have SiteRM Frontend installed and operational. Please refer to this documentation for Frontend installation.**
+Install and verify the [SiteRM Frontend](/main-install/frontend/) before installing an Agent.
 
-**SiteRM-Agent** runs on each DTN you want SENSE to control, monitor. It will register and communicate with Frontend for control and monitoring.
+**SiteRM Agent** runs on each DTN that SENSE controls or monitors. It registers with the Frontend, receives control instructions, and reports host state.
 
-* **Installation type supported**: **Docker**, **Podman**, **Kubernetes**
-* **Certificate**: The agent requires a host certificate and key pair. (Let's Encrypt/InCommon)
-* **Networking**: No ports open needed (see exception below for monitoring)
-* **Monitoring**: SENSE Uses Prometheus and node_exporter to monitor all DTN deployments. If you want your DTN to be monitored and alerted - please ensure you have node_exporter installed and the port open.
+- Supported platforms: Docker, Podman, and Kubernetes
+- Certificate: a host certificate and key pair from a CA trusted by the OSG CA Distribution, such as Let's Encrypt or InCommon
+- Networking: no inbound ports for the Agent itself
+- Monitoring: Prometheus and `node_exporter` monitor DTNs. Install `node_exporter` and open its port if the SENSE monitoring service should alert on this DTN.
 
 ## SiteRM-Agent Installation First time (Docker/Podman)
 
-* Prerequisites:
-  * **Make sure you have docker/podman installed and service is up and running.**
-  * **Configuration files are present in the [SiteRM Configuration repo](https://github.com/sdn-sense/rm-configs) for your Site (Take a note of SiteName and MD5 Hash defined in mapping.yaml). MD5 is optional - and if not specified, SiteRM will compute md5(hostname) by default. See [Configuration Layout](/customization/configuration-layout/) for details on directory structure.**
-  * **You have Certificate, Key generated.**
+Before you start:
 
-* Clone the following repo: [https://github.com/sdn-sense/siterm-startup](https://github.com/sdn-sense/siterm-startup)
-* **It is recomended to use stable tag version. master branch is used as a developement. Look at Readme file [here](https://github.com/sdn-sense/siterm/blob/master/README.MD) to identify stable version.** Use `git fetch --all --tags` and `git checkout <tag>`
-* Modify Agent Contig File in cloned repo, path:`agent/conf/etc/siterm.yaml` and specify the SiteName and MD5 parameters for Specific Agent/DTN.
-* Copy Certificates to config location:
-  * Certificate - copy to `agent/conf/etc/secret-mount/tls.crt`
-  * Key - copy to `agent/conf/etc/secret-mount/tls.key`
-* Start the service: `cd agent/docker/ && ./run.sh -i latest`
+- Install Docker or Podman and start its service.
+- Add the Agent configuration to the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs). Record the site name and Agent MD5 from `mapping.yaml`. The MD5 value is optional; SiteRM uses `md5(hostname)` when you omit it. See [Configuration Layout](/customization/configuration-layout/).
+- Have the host certificate and private key ready.
 
-## SiteRM-Agent Upgrade (Docker/Podman)
+1. Clone [siterm-startup](https://github.com/sdn-sense/siterm-startup).
+2. Check out a stable tag with `git fetch --all --tags` and `git checkout <tag>`. The `master` branch is for development; the [SiteRM README](https://github.com/sdn-sense/siterm/blob/master/README.MD) identifies the stable version.
+3. Set the site name and Agent MD5 in `agent/conf/etc/siterm.yaml`.
+4. Copy the certificate to `agent/conf/etc/secret-mount/tls.crt` and the key to `agent/conf/etc/secret-mount/tls.key`.
+5. Start the Agent: `cd agent/docker/ && ./run.sh -i latest`.
 
-* Please look for any changes required to support new release.
-* **It is recomended to use stable tag version. master branch is used as a developement. Look at Readme file [here](https://github.com/sdn-sense/siterm/blob/master/README.MD) to identify stable version.** Use `git fetch --all --tags` and `git checkout <tag>`
-* Pull latest runtime version by issuing: `git pull` inside siterm-startup repo directory;
-* Once all changes are done as noted in a new release description, proceed to restart the service: `cd agent/docker/ && ./restart-new-image.sh -i latest`.
+## SiteRM-Agent upgrade (Docker/Podman)
+
+1. Review the new release for required configuration changes.
+2. Check out the stable release tag with `git fetch --all --tags` and `git checkout <tag>`; do not deploy `master` as a stable release.
+3. Run `git pull` in the `siterm-startup` checkout.
+4. Apply the documented configuration changes, then restart: `cd agent/docker/ && ./restart-new-image.sh -i latest`.
 
 ## SiteRM-Agent Installation (Kubernetes cluster with Helm)
 
-* Prerequisites:
-  * **Make sure you have Kubernetes cluster up and running. You will need to have Kubernetes config and namespace you want to use.**
-  * **Configuration files are present in the [SiteRM Configuration repo](https://github.com/sdn-sense/rm-configs) for your Site (Take a note of SiteName and MD5 Hash). MD5 is optional - and if not specified, SiteRM will compute md5(hostname) by default. See [Configuration Layout](/customization/configuration-layout/) for details.**
-  * **You have Certificate, Key generated or if you have Issuer/ClusterIssuer on your Kubernetes cluster, youcre can use HELM to create new certificates automatically**
+Before you start:
 
-* Download the following override values file: [values.yaml](https://raw.githubusercontent.com/sdn-sense/helm-siterm-agent/main/values.yaml)
-* Modify the downloaded file and specify the SiteName and MD5 parameters for that Specific Agent/DTN and or any other parameters needed, e.g. Certificate Issuer details.
-* If done first time, install helm repo: `helm repo add siterm https://sdn-sense.dev/helm-charts`
-* Update to latest helm repo charts: `helm repo update`
-* Install the helm chart on your Kubernetes cluster: `helm install siterm siterm/siterm-agent -f values.yaml`
+- Have a working Kubernetes cluster, kubeconfig, and target namespace.
+- Add the Agent configuration to the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs) and record the site name and MD5. SiteRM uses `md5(hostname)` when you omit the MD5. See [Configuration Layout](/customization/configuration-layout/).
+- Have a certificate and key ready, or configure an Issuer or ClusterIssuer so Helm can create them.
+
+1. Download the chart's [values.yaml](https://raw.githubusercontent.com/sdn-sense/helm-siterm-agent/main/values.yaml).
+2. Set the site name, Agent MD5, certificate issuer, and any other site-specific values.
+3. Add the repository once: `helm repo add siterm https://sdn-sense.dev/helm-charts`.
+4. Refresh it: `helm repo update`.
+5. Install the chart: `helm install siterm siterm/siterm-agent -f values.yaml`.
 
 ## SiteRM-Agent Upgrade (Using Kubernetes cluster with Helm)
 
-* Please look for any changes required to support new release.
-* Update to latest helm repo charts: `helm repo update`
-* Modify the values.yaml file with new parameters or changes as per new release. (if needed)
-* Upgrade the helm chart on your Kubernetes cluster: `helm install siterm siterm/siterm-agent -f values.yaml`
+1. Review the new release for required configuration changes.
+2. Refresh the chart repository: `helm repo update`.
+3. Update `values.yaml` with any new or changed parameters.
+4. Apply the chart command: `helm install siterm siterm/siterm-agent -f values.yaml`.
 
 ## Check if services are running correctly
 
-**Docker/Podman:** Run these from inside the Agent container:
+Run the health checks inside the Agent container:
 
 ```bash
 # Enter the Agent container
@@ -80,9 +80,9 @@ kubectl exec -n sense <siterm-agent-pod> -- siterm-readiness
 kubectl exec -n sense <siterm-agent-pod> -- siterm-liveness
 ```
 
-**Verify Agent registered to Frontend:** Open the SiteRM Frontend Web UI at `https://<frontend-fqdn>:<port>` and navigate to **Frontend Configuration**. The Agent's hostname should appear in the host list within a few minutes of starting.
+Open the Frontend Web UI at `https://<frontend-fqdn>:<port>`, then open **Frontend Configuration**. The Agent hostname should appear in the host list within a few minutes.
 
-**Check kernel modules are loaded** (required for QoS):
+Check the kernel modules required for QoS:
 
 ```bash
 # On the host running the Agent container, verify TC modules are loaded
@@ -95,4 +95,4 @@ If any modules are missing, the Agent startup script will attempt to load them a
 modprobe sch_htb sch_sfq ifb sch_ingress cls_u32 act_mirred
 ```
 
-**Monitoring:** See [SiteRM Operations](/operational/siterm-operations/) for information on Autogole monitoring and alerting for Agent health.
+See [SiteRM Operations](/operational/siterm-operations/) for AutoGOLE monitoring and Agent health alerts.

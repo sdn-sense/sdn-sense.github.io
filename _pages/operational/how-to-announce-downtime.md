@@ -10,15 +10,15 @@ sidebar:
 
 ## Overview
 
-SiteRM sites can announce planned or emergency downtime by adding entries to the site's `FE/downtime.yaml` file in the [rm-configs](https://github.com/sdn-sense/rm-configs/) repository.
+Announce planned or emergency downtime in the site's `FE/downtime.yaml` file in [rm-configs](https://github.com/sdn-sense/rm-configs/).
 
-This file is intended to give site administrators a simple, site-controlled way to tell SENSE consumers that a SiteRM, SiteRM Agent, or full site should not receive new requests for a defined period of time. Consumers such as SENSE-O and Autogole monitoring can use the file to disable drivers, suppress or annotate monitoring alerts, and show the reason why the endpoint is unavailable.
+The file tells SENSE consumers when a Frontend, Agent, or full site should stop receiving new requests. SENSE-O and AutoGOLE can use it to disable drivers, suppress or annotate alerts, and show why an endpoint is unavailable.
 
 ## When to Use Downtime
 
-Use `downtime.yaml` any time a site expects SENSE service to be unavailable or unstable, especially when new requests should be paused.
+Add an entry whenever a SENSE service will be unavailable or unstable and new requests should pause.
 
-Common examples:
+Examples include:
 
 - SiteRM Frontend upgrades or restarts
 - SiteRM Agent upgrades or host maintenance
@@ -142,7 +142,7 @@ downtimes:
 
 ## Example: Multiple Downtimes
 
-A site can keep multiple downtime records in the same list. Add a new entry for every new event. Do not remove older entries.
+Keep every downtime record in the same list. Add a new entry for each event instead of removing an older entry.
 
 ```yaml
 downtimes:
@@ -170,7 +170,7 @@ downtimes:
 
 ## Operational Guidance
 
-Before downtime starts:
+Before downtime:
 
 1. Add or update the site's `FE/downtime.yaml` file.
 2. Include a clear `disable_reason` that operators can understand without extra context.
@@ -189,7 +189,7 @@ After downtime:
 - Do not remove the downtime entry.
 - Set `enabled: true` when the downtime is over, if consumers use this flag to decide current availability.
 - For the next downtime, add a new list item with a new `id`.
-- Confirm that SENSE-O, Autogole, and other consumers see the endpoint as available again.
+- Confirm that SENSE-O, AutoGOLE, and other consumers see the endpoint as available again.
 - Confirm that the SiteRM Frontend and Agents are healthy before accepting new requests.
 
 ## Validation

@@ -12,24 +12,24 @@ sidebar:
 
 ## Overview
 
-Every service state SiteRM Frontend reports (`OK`, `WARNING`, `FAILED`) now carries a stable, machine-readable numeric error code alongside the human-readable message. This lets dashboards, alerts, and scripts key off a fixed number instead of parsing free-text log lines, which can change wording over time.
+Each service state reported by the SiteRM Frontend (`OK`, `WARNING`, or `FAILED`) includes a stable numeric error code and a human-readable message. Dashboards, alerts, and scripts can match the number without parsing log text that may change.
 
-**Codes are permanent** — once a number is assigned, it is never reused or reassigned to a different error.
+Assigned codes are permanent and are never reused for another error.
 
-Where you'll see these:
+Codes appear in four places:
 
-- **Database:** `servicestates.exccode` (single int, the *primary* code for that report) and `servicestates.exccodes` (JSON list — a `WARNING` report can legitimately batch more than one distinct cause into the same cycle, e.g. an SNMP timeout and a stale VLAN both tripping in the same run).
-- **REST API:** `GET /api/{sitename}/servicestates` returns both fields for every row.
-- **Prometheus:** the `siterm_error_events` gauge (labels: `servicename`, `hostname`) reports the *primary* code only — `0` when the service state is `OK`, the negative code otherwise. It intentionally does not enumerate every code from `exccodes` as separate label combinations, to avoid unbounded metric cardinality.
-- **Frontend logs:** the human-readable message that generated the code is always still logged in full; the code is metadata alongside it, not a replacement for it.
+- The database: `servicestates.exccode` holds the primary code. `servicestates.exccodes` is a JSON list because one `WARNING` cycle can report several causes, such as an SNMP timeout and a stale VLAN.
+- The REST API: `GET /api/{sitename}/servicestates` returns both fields for every row.
+- Prometheus: the `siterm_error_events` gauge (labels: `servicename`, `hostname`) reports only the primary code: `0` for `OK`, otherwise the negative code. It does not create a label combination for every item in `exccodes`, which keeps metric cardinality bounded.
+- The Frontend logs: the full human-readable message stays in the log, and the code is added metadata.
 
 ### Code ranges
 
 | Range | Meaning |
 |---|---|
-| `-1` … `-99` | A specific Python exception class was caught (see [Exception codes](#exception-codes)) |
-| `-100` | Unknown / unclassified — the exception or condition has no code mapping yet |
-| `-101` … `-199` | A named condition that isn't a Python exception — an SNMP failure, a free-text `Warnings.addWarning()` category, etc. (see [Warning / sentinel codes](#warning--sentinel-codes)) |
+| `-1` to `-99` | A specific Python exception class was caught (see [Exception codes](#exception-codes)) |
+| `-100` | Unknown or unclassified: the exception or condition has no code mapping yet |
+| `-101` to `-199` | A named condition that isn't a Python exception, such as an SNMP failure or a free-text `Warnings.addWarning()` category (see [Warning / sentinel codes](#warning--sentinel-codes)) |
 
 Source of truth: `exceptionCode()` in [`SiteRMLibs/CustomExceptions.py`](https://github.com/sdn-sense/siterm/blob/master/src/python/SiteRMLibs/CustomExceptions.py).
 
@@ -37,7 +37,7 @@ Source of truth: `exceptionCode()` in [`SiteRMLibs/CustomExceptions.py`](https:/
 
 ## Warning / sentinel codes
 
-These are the codes you're most likely to see day-to-day — they come from `Warnings.addWarning()` call sites across the Frontend and report through `servicestates` as a `WARNING` state. Each one already existed as a warning message before it had a code; several are also covered informally on the [Common Issues](/operational/common-issues/) page.
+These are the codes you're most likely to see day to day. They come from `Warnings.addWarning()` call sites across the Frontend and report through `servicestates` as a `WARNING` state. Each one already existed as a warning message before it had a code; several are also covered informally on the [Common Issues](/operational/common-issues/) page.
 
 ### -101 — SNMP_TIMEOUT
 
@@ -59,7 +59,7 @@ These are the codes you're most likely to see day-to-day — they come from `War
 
 **Cause:** The switch does not support the requested OID (vendor/firmware difference, or misconfigured MIB path).
 
-**Resolution:** Verify the OID/MIB used for this device family and firmware version; adjust the SNMP monitoring config if the device genuinely doesn't expose it.
+**Resolution:** Verify the OID/MIB used for this device family and firmware version; adjust the SNMP monitoring config if the device really doesn't expose it.
 
 ---
 
@@ -77,7 +77,7 @@ Reserved for a future Ansible-playbook-failure condition. Not yet emitted by any
 
 ### -105 — SERVICE_DEAD
 
-Reserved for a future "service hasn't reported in `SERVICE_DEAD_TIMEOUT`" condition. Not yet emitted by any code path — the `UNKNOWN` state computed in `SNMPMonitoring.__getServiceStates()` doesn't carry this code today.
+Reserved for a future "service hasn't reported in `SERVICE_DEAD_TIMEOUT`" condition. Not yet emitted by any code path; the `UNKNOWN` state computed in `SNMPMonitoring.__getServiceStates()` doesn't carry this code today.
 
 ---
 
@@ -132,13 +132,13 @@ Readiness check is disabled on Frontend. Please enable it to ensure proper opera
 
 **Cause:** The liveness or readiness check has been manually disabled on this Frontend (a `siterm-liveness-disable` / `siterm-readiness-disable` file exists under the temp dir).
 
-**Resolution:** Remove the disable file once whatever required disabling the check is resolved — leaving it disabled long-term hides real failures from Kubernetes/monitoring.
+**Resolution:** Remove the disable file once whatever required disabling the check is resolved. Leaving it disabled long-term hides real failures from Kubernetes/monitoring.
 
 ---
 
 ### -111 — DELTA_STATE_TRANSITION_ERROR
 
-Message varies — it's whatever error the delta state machine returned for the failing transition (`committing`, `committed`, `activating`, `activated`, `remove`, `removed`).
+The message varies. It's whatever error the delta state machine returned for the failing transition (`committing`, `committed`, `activating`, `activated`, `remove`, `removed`).
 
 **Cause:** A delta failed to move to the expected next state.
 
@@ -154,7 +154,7 @@ VLAN Range for {switch}:{port} is not available or remaining vlans is empty.
 
 **Cause:** All VLANs in the configured range for this switch port are currently allocated.
 
-**Resolution:** This is a warning, not fatal — no new requests can be provisioned on this port until a VLAN frees up. See [No Remaining VLANs](/operational/common-issues/#no-remaining-vlans) on the Common Issues page.
+**Resolution:** This is a warning, not fatal: no new requests can be provisioned on this port until a VLAN frees up. See [No Remaining VLANs](/operational/common-issues/#no-remaining-vlans) on the Common Issues page.
 
 ---
 
@@ -166,7 +166,7 @@ VLAN Range for {hostname}:{interface} is not available or remaining vlans is emp
 
 **Cause:** Same as -112, but for a host/agent interface rather than a switch port.
 
-**Resolution:** Same as -112 — warning only; no new requests accepted on that interface until capacity frees up.
+**Resolution:** Same as -112: warning only, no new requests accepted on that interface until capacity frees up.
 
 ---
 
@@ -178,7 +178,7 @@ Vlan {vlan} is configured manually on {host}. It comes not from delta. Either de
 
 **Cause:** A VLAN inside the SENSE-managed range exists on the device/host but isn't tracked by any active delta.
 
-**Resolution:** See [VLAN Manually Configured](/operational/common-issues/#vlan-manually-configured) on the Common Issues page — usually a leftover from a failed deletion, or someone configured it by hand.
+**Resolution:** See [VLAN Manually Configured](/operational/common-issues/#vlan-manually-configured) on the Common Issues page. It is usually a leftover from a failed deletion, or someone configured it by hand.
 
 ---
 
@@ -202,7 +202,7 @@ Channel member {member} of port {switch}{port} is not up. Line protocol: {...}, 
 
 **Cause:** One member link of a port channel/LAG is down while the channel itself is still being modeled.
 
-**Resolution:** Investigate the specific member link — this doesn't necessarily mean the whole channel is down, but a degraded member reduces available capacity.
+**Resolution:** Investigate the specific member link. The whole channel isn't necessarily down, but a degraded member reduces available capacity.
 
 ---
 
@@ -212,9 +212,9 @@ Channel member {member} of port {switch}{port} is not up. Line protocol: {...}, 
 Port {switch}{port} not added into model. Its status not switchport. Ansible runner returned: {...}.
 ```
 
-**Cause:** Ansible reports this port isn't operating as a switchport, so it was excluded from the model. Common right after a device reboot or a config change that temporarily drops switchport mode.
+**Cause:** Ansible reports this port isn't operating as a switchport, so it was excluded from the model. This is common right after a device reboot or a config change that temporarily drops switchport mode.
 
-**Resolution:** If the port should be a switchport, check its running config on the device. If this is expected (e.g. a routed port), no action needed — set `allports` for the switch to suppress this warning for ports intentionally excluded.
+**Resolution:** If the port should be a switchport, check its running config on the device. If this is expected (e.g. a routed port), no action is needed. Set `allports` for the switch to suppress this warning for ports intentionally excluded.
 
 ---
 
@@ -238,11 +238,11 @@ Message combines whatever host-update/insert publish errors occurred, e.g.:
 Port {switch}{port} is enabled in SiteRM config but operstatus is '{operstatus}' (lineprotocol '{lineprotocol}'); excluded from the model. Expected connected/up.
 ```
 
-**Cause:** A port (or port channel) explicitly listed under that switch's `ports` config is a valid switchport but is not operationally up — its `operstatus` is something other than `up`/`connected` (e.g. `notconnect`, `errdisabled`, `disabled`, `down`, `lowerLayerDown`), or its `lineprotocol` is down. Unlike -116, this fires for the port itself, not just port-channel members, and covers a standalone access/trunk port or a whole port channel going down.
+**Cause:** A port (or port channel) explicitly listed under that switch's `ports` config is a valid switchport but is not operationally up: its `operstatus` is something other than `up`/`connected` (e.g. `notconnect`, `errdisabled`, `disabled`, `down`, `lowerLayerDown`), or its `lineprotocol` is down. Unlike -116, this fires for the port itself, not just port-channel members, and covers a standalone access/trunk port or a whole port channel going down.
 
-**What SiteRM does:** the port is **left out of the published model** for as long as it stays down, and this warning is raised so site admins still see it. Ports pulled in only via `allports` are dropped the same way but silently, without the warning. The check is vendor-agnostic (AristaEOS, Dell, Cisco NX, Junos, SONiC, Nokia SROS, FRR, FreeRTR all report a normalized `operstatus`); a device that does not report `operstatus` at all is not flagged or excluded.
+**What SiteRM does:** the port is left out of the published model for as long as it stays down, and this warning is raised so site admins still see it. Ports pulled in only via `allports` are dropped the same way but silently, without the warning. The check is vendor-agnostic (AristaEOS, Dell, Cisco NX, Junos, SONiC, Nokia SROS, FRR, FreeRTR all report a normalized `operstatus`); a device that does not report `operstatus` at all is not flagged or excluded.
 
-**Resolution:** Investigate the port on the device — cable/optic, the far-end host or switch, or an `errdisable` condition (e.g. a config change or a loop that shut the port). The port returns to the model automatically on the next SiteRM refresh once `operstatus` is back to `up`/`connected`. If the port is intentionally down long-term, move it under `ports_ignore` (or remove it from `ports`) so the warning stops.
+**Resolution:** Investigate the port on the device: the cable or optic, the far-end host or switch, or an `errdisable` condition (e.g. a config change or a loop that shut the port). The port returns to the model automatically on the next SiteRM refresh once `operstatus` is back to `up`/`connected`. If the port is intentionally down long-term, move it under `ports_ignore` (or remove it from `ports`) so the warning stops.
 
 ---
 
@@ -254,7 +254,7 @@ No BGP monitoring data recorded yet for {host}, which has an active BGP delta.
 
 **Cause:** The host has an active BGP delta, but `BGPMonitoring` hasn't written a `bgpmon` row for it yet (e.g. right after Frontend startup, or the very first cycle after the delta activated).
 
-**Resolution:** Transient — resolves once `BGPMonitoring` completes its next cycle. Persistent absence points to `BGPMonitoring` itself failing for that host; check its logs.
+**Resolution:** Transient. It resolves once `BGPMonitoring` completes its next cycle. Persistent absence points to `BGPMonitoring` itself failing for that host; check its logs.
 
 ---
 
@@ -288,7 +288,7 @@ BGP peer {host} peer {peer} ({iptype}) is established but receiving 0 prefixes.
 BGP peer {host} peer {peer} ({iptype}) is established but advertising 0 prefixes.
 ```
 
-**Cause:** The session is up, but SiteRM isn't advertising any prefixes to this peer (only checked when the platform reports an advertised count at all — see [Network Devices](/getting-started/install-supported-network-devices/) for which vendors do).
+**Cause:** The session is up, but SiteRM isn't advertising any prefixes to this peer (only checked when the platform reports an advertised count at all; see [Network Devices](/getting-started/install-supported-network-devices/) for which vendors do).
 
 **Resolution:** Check the relevant delta's `routeFrom`/prefix-list configuration and the device's outbound route-map.
 
@@ -302,7 +302,7 @@ These come from a specific Python exception class being caught somewhere in the 
 |---|---|---|
 | -1 | `IOError` | Filesystem or I/O operation failed |
 | -2 | `KeyError` | Expected dictionary key was missing |
-| -3 | `AttributeError` | Code accessed a missing attribute — usually an unexpected `None` or malformed object |
+| -3 | `AttributeError` | Code accessed a missing attribute, usually an unexpected `None` or malformed object |
 | -4 | `IndentationError` | Malformed Python source was executed/parsed (rare; usually a bad plugin/config file) |
 | -5 | `ValueError` | A value was the wrong type or out of the expected range |
 | -6 | `PluginException` | A switch/device plugin raised a general error |
@@ -311,7 +311,7 @@ These come from a specific Python exception class being caught somewhere in the 
 | -9 | `OverlapException` | A requested resource (e.g. VLAN, IP) overlaps with an existing allocation |
 | -10 | `NotFoundError` | A requested item was not found |
 | -11 | `BackgroundException` | A background task failed |
-| -12 | `ServiceWarning` | Generic/uncategorized warning — see [Warning / sentinel codes](#warning--sentinel-codes) for the specific categories this now normally resolves to instead |
+| -12 | `ServiceWarning` | Generic or uncategorized warning, see [Warning / sentinel codes](#warning--sentinel-codes) for the specific categories this now normally resolves to instead |
 | -13 | `ConfigException` | Site or Frontend configuration is invalid or incomplete |
 | -14 | `WrongInputError` | Caller supplied invalid input |
 | -15 | `FailedToParseError` | Failed to parse an expected format (e.g. topology, request payload) |
@@ -343,8 +343,8 @@ These come from a specific Python exception class being caught somewhere in the 
 | -41 | `IssuesWithAuth` | Authentication or authorization failed |
 | -42 | `BadSyntax` (rdflib) | The RDF/Turtle/N3 topology could not be parsed |
 
-**-100 — Unknown:** the exception or condition doesn't have a code mapping yet. If you see this often for the same underlying cause, it's worth [opening an issue](https://github.com/sdn-sense/siterm/issues) so it can get a proper code.
+**-100 (unknown):** the exception or condition doesn't have a code mapping yet. If you see this often for the same underlying cause, consider [opening an issue](https://github.com/sdn-sense/siterm/issues) so it can get a proper code.
 
 ---
 
-*This page documents the codes assigned as of siterm `exceptionCode()`. Codes are additive and permanent — if you're debugging against an older SiteRM version, some codes above may not exist yet, but existing codes never change meaning.*
+This page follows the codes assigned by SiteRM's `exceptionCode()`. Older SiteRM versions may not contain the newest codes, but an existing code keeps the same meaning.

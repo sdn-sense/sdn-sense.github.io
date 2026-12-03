@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**Dell EMC Networking OS 9** (also known as FTOS or DNOS9) is the operating system for Dell PowerEdge and Force10 chassis-based switches. SiteRM controls these devices using the `sense.dellos9` Ansible collection.
+SiteRM manages Dell PowerEdge and Force10 chassis-based switches running **Dell EMC Networking OS 9** (FTOS or DNOS9) through the `sense.dellos9` Ansible collection.
 
 | Property | Value |
 |---|---|
@@ -19,12 +19,12 @@ sidebar:
 | **VLAN Creation** | Yes |
 | **BGP Control** | Yes |
 | **BGP Multipath** | No |
-| **QoS (network-level)** | Yes (max 3 rate limits per port — see notes) |
+| **QoS (network-level)** | Yes (maximum 3 rate limits per port; see notes) |
 | **Ping / Traceroute** | Yes |
 
 ---
 
-## Ansible Inventory Configuration
+## Ansible inventory configuration
 
 ```yaml
 inventory:
@@ -45,9 +45,9 @@ inventory:
 
 ---
 
-## Facts Collection
+## Facts collection
 
-SiteRM executes the following commands to collect topology and interface information from Dell OS 9 devices:
+SiteRM runs these commands to collect topology and interface data from Dell OS 9:
 
 ```bash
 show running-config
@@ -56,15 +56,15 @@ show interfaces
 show system
 ```
 
-**Information extracted:**
+SiteRM extracts:
 - System MAC address (`show system`)
 - Interface details: description, MAC, MTU, bandwidth/speed, operational status, IPv4/IPv6 addresses, VRF assignments, tagged VLAN members
-- LLDP neighbors: remote hostname, port, chassis ID — used for topology stitching
+- LLDP neighbors, including the remote hostname, port, and chassis ID used to stitch the topology
 - Running configuration: VLAN definitions, switchport trunk memberships, port-channel members
 
-### Facts Subset Control (`ansparams.subset_config`)
+### Facts subset control (`ansparams.subset_config`)
 
-Facts are gathered in subsets that always run in a fixed, deterministic order: **`default` &rarr; `lldp` &rarr; `routing`**. Any subset can be turned off per host from `/etc/ansible-conf.yaml`, under `inventory.<host>.ansparams.subset_config` — a dict of subset name &rarr; `true`/`false`; omitted subsets stay enabled:
+Facts run in this order: `default` &rarr; `lldp` &rarr; `routing`. You can disable any subset per host in `/etc/ansible-conf.yaml` under `inventory.<host>.ansparams.subset_config`. Set the subset name to `true` or `false`; omitted subsets stay enabled:
 
 ```yaml
 inventory:
@@ -75,11 +75,11 @@ inventory:
         routing: false      # skip the routing subset on this host
 ```
 
-`ansparams` is read **only** from `/etc/ansible-conf.yaml` (`ansible-prepare.py` copies it into the generated host_vars); it is **not** read from the SiteRM Git (`main.yaml`) switch config.
+`ansparams` is read only from `/etc/ansible-conf.yaml` (`ansible-prepare.py` copies it into the generated host_vars); it is not read from the SiteRM Git (`main.yaml`) switch config.
 
 ---
 
-## VLAN Creation and Deletion
+## VLAN creation and deletion
 
 SiteRM creates VLAN interfaces on Dell OS 9 with the following commands:
 
@@ -95,7 +95,7 @@ interface Vlan 3607
  no shutdown
 ```
 
-**Note on `tagged` syntax:** Dell OS 9 uses `tagged <interface>` inside the VLAN interface stanza (not `switchport trunk allowed vlan` as in OS 10).
+Dell OS 9 uses `tagged <interface>` inside the VLAN interface stanza, not the OS 10 command `switchport trunk allowed vlan`.
 
 ### Delete VLAN
 
@@ -103,11 +103,11 @@ interface Vlan 3607
 no interface Vlan 3607
 ```
 
-**Port-level cleanup** (removing from trunk) is handled via `no tagged` inside the interface, but Dell OS 9 automatically removes the VLAN from all tagged ports when the VLAN interface is deleted.
+Dell OS 9 automatically removes a VLAN from all tagged ports when its VLAN interface is deleted. The corresponding port-level cleanup command is `no tagged` inside the interface.
 
 ---
 
-## BGP Configuration
+## BGP configuration
 
 Dell OS 9 has specific requirements for BGP that differ from other platforms:
 
@@ -162,7 +162,7 @@ router bgp 64513
 
 ---
 
-## Ping and Traceroute
+## Ping and traceroute
 
 SENSE can issue active probes from Dell OS 9 devices (requires IP assigned to a SENSE VLAN interface).
 
@@ -191,7 +191,7 @@ traceroute vrf lhcone 10.0.0.1
 
 ---
 
-## Switch Configuration in `main.yaml`
+## Switch configuration in `main.yaml`
 
 ```yaml
 dellos9_s0:
@@ -215,17 +215,17 @@ dellos9_s0:
 
 ---
 
-## Known Limitations and Notes
+## Known limitations and notes
 
-- **QoS rate limits**: Dell OS 9 allows a **maximum of 3 rate-limit policies per port**. If more than 3 SENSE paths with rate limiting are active on a single port simultaneously, subsequent QoS rules will fail. SENSE does not enforce this limit automatically — it is the admin's responsibility to configure sites appropriately.
-- **BGP neighbor quirk**: IPv6 BGP neighbors must be declared in `address-family ipv4` before activation in `address-family ipv6`. This is a Dell OS 9 platform limitation that SiteRM handles automatically through its two-step BGP template.
-- **BGP Multipath**: Not supported on Dell OS 9. Each path requires a separate VLAN and BGP peer.
-- **LLDP**: Required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
-- **Tested versions**: Dell OS 9.11 and 9.14
+- QoS rate limits: Dell OS 9 allows a maximum of 3 rate-limit policies per port. If more than 3 rate-limited SENSE paths are active on one port, later QoS rules fail. Site administrators must account for this limit because SENSE does not enforce it automatically.
+- BGP neighbor quirk: IPv6 BGP neighbors must be declared in `address-family ipv4` before activation in `address-family ipv6`. This is a Dell OS 9 platform limitation that SiteRM handles automatically through its two-step BGP template.
+- BGP multipath: not supported on Dell OS 9. Each path requires a separate VLAN and BGP peer.
+- LLDP: required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
+- Tested versions: Dell OS 9.11 and 9.14
 
 ---
 
-## Useful Links
+## Useful links
 
 - [sense-dellos9-collection GitHub](https://github.com/sdn-sense/sense-dellos9-collection)
 - [Dell EMC OS 9 CLI Reference](https://www.dell.com/support/manuals/en-us/dell-emc-os-9)

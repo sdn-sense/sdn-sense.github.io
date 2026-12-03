@@ -8,42 +8,44 @@ sidebar:
   nav: "docs"
 ---
 
-## Allow Switch control for SENSE
+## Allow switch control for SENSE
 
-Each switch for SENSE to control, must be added to Sites configuration Frontend `main.yaml` file. Few important notes:
+Add every switch that SENSE may control to the Frontend `main.yaml` for the site.
 
-* Define all switch names under Site -> switch. (Name must match same name defined inside the ansible configuration)
-* If LLDP is enabled on the switches - you do not need to make individual links (isAlias) between them. isAlias in most cases mainly needed for pointer to Network Resource manager STP.
-   **NOTE: isAlias is needed for PortChannels and LAGs.**
-* if allports flag set to True - it will include all switch ports, except the ones listed inside the `ports_ignore` list under Frontend `main.yaml` file.
-* if allports flag set to False - it will only include ports listed inside `ports` list under Frontend `main.yaml` file.
+* Define switch names under the site's `switch` key. Each name must match its entry in the Ansible inventory.
+* With LLDP enabled, SiteRM discovers links between switches. Use `isAlias` when LLDP is unavailable, when a port points to another Network Resource Manager STP, and for port channels or LAGs.
+* With `allports: true`, SiteRM includes every reported switch port except those in `ports_ignore`.
+* With `allports: false`, SiteRM includes only the ports listed under `ports`.
 
-> ⚠️ **`allports` defaults to `true`** — when enabled, SiteRM exposes and allows SENSE provisioning on **every port** the switch reports, including ports that are not defined in `main.yaml`. For production deployments, set `allports: false` in `main.yaml` under your switch section to restrict SENSE control to only the ports you have explicitly configured. See [Frontend Configuration](/customization/configuration-frontend/) for the switch defaults table.
-* Each port can override any additional parameters via configuration file `main.yaml`. For example, to override allowed `vlan_range` per port:
+> `allports` defaults to `true`. In that mode, SENSE can provision every port the switch reports, including ports absent from `main.yaml`. Set `allports: false` in production unless SENSE should control the entire switch. See the switch defaults in [Frontend Configuration](/customization/configuration-frontend/).
+
+Each port can override switch-wide settings in `main.yaml`. To restrict one port's `vlan_range`:
 
 ```yaml
 "Ethernet 1/1/30":
   vlan_range: [3985-3989,3610,3611,3612]
 ```
 
-Please refer to [Frontend Configuration parameters](/customization/configuration-frontend/) for more options. More examples are available in the [Github repo](https://github.com/sdn-sense/rm-configs)
+See [Frontend Configuration](/customization/configuration-frontend/) for the remaining settings and the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs) for complete examples.
 
-## Configuration for ansible control
+## Configuration for Ansible control
 
-**IMPORTANT: Do not upload ansible configuration file to any public repos.**
+Never commit `ansible-conf.yaml`, passwords, or private keys to a public repository.
 
 Notes:
 
-* If you installed Site-RM using siterm-startup git repo - you need to prepare `fe/conf/etc/ansible-conf.yaml`. Based on your device(s) - look for examples below.
-* Ansible can be configured to use SSH-Password and SSH-PrivKey authentication. Documentation below explains both methods.
-* **Switch defined inside the Ansible inventory file will not be represented in topology - unless it is explicitly mentioned inside the configuration for Site [here](https://github.com/sdn-sense/rm-configs)**
-* **IMPORTANT** If your network device accepts only SSH via IPv6 (and Site-RM install uses docker) - docker is known to have issues with IPv6. Please use "-n host" for frontend container startup.
-* **IMPORTANT** Ports in SENSE control on the network device, must be in trunk mode and not use access vlan. Use native vlan for traffic without vlan tag.
-* **IMPORTANT** Cisco NX OS9 and Arista EOS devices require to have empty list of allowed vlans (or any other vlans not controlled by SENSE). Please make sure SENSE controlled ports have `switchport trunk allowed vlan <none|or any other non sense controlled vlans>` parameter.
-* **IMPORTANT** If you use Dell OS9 and `rate_limit: True` - Dell OS 9 allows maximum 3 rate limits per port. If you have more than 3 rate limits per port - you will get an error. Please make sure to remove rate limits which are not needed. SENSE does not limit of how many rate limits can be set on the port.
-* **IMPORTANT** If you use Arista EOS devices, max_policy_rate is 268Gbps. Please confirm this on the device before enabling rate_limit flag.
+* A `siterm-startup` deployment reads `fe/conf/etc/ansible-conf.yaml`. Start with the example for your device below.
+* Authenticate over SSH with either a password or a private key, never both.
+* A switch in the Ansible inventory appears in the topology only when the site's [`main.yaml`](https://github.com/sdn-sense/rm-configs) also names it.
+* If a device accepts SSH only over IPv6 and the Frontend runs in Docker, start the container with `-n host`.
+* Put every SENSE-controlled device port in trunk mode. Use a native VLAN for untagged traffic instead of an access VLAN.
+* On Cisco NX-OS and Arista EOS, initialize the trunk with no allowed VLANs or only VLANs outside SENSE control: `switchport trunk allowed vlan <none-or-non-SENSE-vlans>`.
+* Dell OS 9 permits at most three rate limits on one port. With `rate_limit: true`, remove unused limits before SENSE reaches that platform limit. SiteRM does not enforce it.
+* Arista EOS has a maximum policy rate of 268 Gbps. Confirm the device limit before enabling `rate_limit`.
 
-## General ansible configuration template file
+<a id="general-ansible-configuration-template-file"></a>
+
+## General Ansible configuration template
 
 ```yaml
 inventory:
@@ -79,18 +81,20 @@ inventory:
 * FRRouting (FRR) - `sense.frr.frr`
 * FRRouting (FRR+VPP) - `sense.frr.frr`
 
-### How to use SSH Keys (Docker SiteRM Frontend Installation)
+<a id="how-to-use-ssh-keys-docker-siterm-frontend-installation"></a>
 
-SSH keys are placed on the **host** in the `siterm-startup` directory tree, and `siterm-startup` mounts that directory into the container. The key path you put in `ansible-conf.yaml` must be the **container-internal path**, not the host path:
+### SSH keys with a Docker Frontend
+
+Place SSH keys on the host inside the `siterm-startup` directory tree. The startup script mounts that directory into the container. In `ansible-conf.yaml`, use the path inside the container, not the host path:
 
 | Location | Path example |
 | --- | --- |
 | **Host filesystem** (where you place the file) | `fe/conf/opt/siterm/config/ssh-keys/id-rsa-sense` |
 | **Inside container** (use this path in `ansible-conf.yaml`) | `/opt/siterm/config/ssh-keys/id-rsa-sense` |
 
-The `siterm-startup` run script mounts `fe/conf/opt/` as `/opt/` inside the container, so the two paths are equivalent from different perspectives.
+The startup script mounts `fe/conf/opt/` at `/opt/` inside the container, so both paths refer to the same file.
 
-**File permissions:** The SSH private key file must be readable only by its owner, otherwise SSH will refuse to use it:
+SSH refuses a private key that other users can read. Set its mode to `600`:
 ```bash
 chmod 600 fe/conf/opt/siterm/config/ssh-keys/id-rsa-sense
 ```
@@ -100,11 +104,13 @@ After placing the key, set the `sshkey` parameter in `fe/conf/etc/ansible-conf.y
 sshkey: /opt/siterm/config/ssh-keys/id-rsa-sense
 ```
 
-### How to use SSH Keys (Kubernetes SiteRM Frontend Installation)
+<a id="how-to-use-ssh-keys-kubernetes-siterm-frontend-installation"></a>
 
-To configure SSH key access to network devices when running SiteRM Frontend on Kubernetes, store the SSH private key as a Kubernetes Secret and mount it into the Frontend pod.
+### SSH keys with a Kubernetes Frontend
 
-**Step 1 — Create a Kubernetes Secret with the SSH key:**
+Store the SSH private key as a Kubernetes Secret and mount it into the Frontend pod.
+
+**1. Create a Secret from the SSH key:**
 
 ```bash
 kubectl create secret generic siterm-ssh-keys \
@@ -112,7 +118,7 @@ kubectl create secret generic siterm-ssh-keys \
   -n sense
 ```
 
-**Step 2 — Reference the secret in your Helm `values.yaml`:**
+**2. Reference the Secret in your Helm `values.yaml`:**
 
 ```yaml
 # In siterm-fe/values.yaml
@@ -128,7 +134,7 @@ extraVolumeMounts:
     readOnly: true
 ```
 
-**Step 3 — Set the `sshkey` path in `ansible-conf.yaml`:**
+**3. Set the `sshkey` path in `ansible-conf.yaml`:**
 
 ```yaml
 inventory:
@@ -139,11 +145,11 @@ inventory:
     sshkey: /opt/siterm/config/ssh-keys/id-rsa-sense
 ```
 
-The key is mounted at `/opt/siterm/config/ssh-keys/id-rsa-sense` inside the Frontend pod, matching the path used in Docker deployments.
+The pod now sees the key at `/opt/siterm/config/ssh-keys/id-rsa-sense`, the same path used in Docker deployments.
 
 ### How to enable SNMP
 
-Site-RM uses easysnmp library to query devices. Site-RM support following parameters under `session_vars`. All parameters can be found [here](https://easysnmp.readthedocs.io/en/latest/session_api.html). Here are few examples below:
+SiteRM queries devices with the `easysnmp` library. Put its session parameters under `session_vars`; see the [Easy SNMP session reference](https://easysnmp.readthedocs.io/en/latest/session_api.html) for the complete list.
 
 * SNMPv1:
 
@@ -185,7 +191,7 @@ snmpParams:
 
 Below are complete `ansible-conf.yaml` examples for each supported network OS.
 
-> **Optional per-host tuning (`ansparams`):** any host entry may carry an `ansparams:` block for device-specific options — e.g. Junos `vlanmode` / `vlanip`, or `subset_config` to disable a facts subset (`{routing: false}`) on any Junos/Dell/Arista/Cisco device. `ansparams` is read **only** from this file (`ansible-prepare.py` copies it into the generated host_vars), never from the SiteRM Git switch config. See the per-device pages under [Supported Network Devices](/getting-started/install-supported-network-devices/) for the fields each OS accepts.
+> A host entry may include `ansparams` for device-specific settings such as Junos `vlanmode` or `vlanip`. It can also use `subset_config` to skip a facts subset, for example `{routing: false}`, on Junos, Dell, Arista, or Cisco devices. SiteRM reads `ansparams` only from `ansible-conf.yaml`; `ansible-prepare.py` copies it into generated `host_vars`. The switch entry in the SiteRM Git configuration does not accept it. Each [network device page](/getting-started/install-supported-network-devices/) lists the supported fields.
 
 **Dell OS 9 (SNMPv2c + SSH password):**
 
@@ -351,4 +357,4 @@ inventory:
       -o ProxyCommand="ssh -W %h:%p -q admin@jump.host.example.net -i /opt/siterm/config/ssh-keys/id-rsa-jumphost"
 ```
 
-For full configuration repository examples with real-world switch configurations, see the [SiteRM rm-configs repository](https://github.com/sdn-sense/rm-configs).
+See the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs) for complete switch examples.

@@ -10,32 +10,33 @@ sidebar:
 
 ## Information and Requirements
 
-* **Frontend** is responsible for: communication with Orchestrator(s), Accept deltas, Prepare Model, Control switches on LAN, Get all configuration from all DTNs/Agents. Minimum one Frontend is required for a single domain.
+Each administrative domain needs at least one **SiteRM Frontend**. The Frontend communicates with Orchestrators, accepts deltas, prepares the site model, controls LAN switches, and collects configuration from DTNs and Agents.
 
-* **Installation type supported**: **Docker**, **Podman**, **Kubernetes**
-* **Certificates**: Frontend requires cert, key certificates for its services. (Make sure you have tls.crt and tls.key files in PEM format)
-* **Networking**: Frontend requires some ports open (Can be limited to a specific list of nodes. See list [here](/install-quick-start/#firewall-requirements)
+- Supported platforms: Docker, Podman, and Kubernetes
+- Certificates: a PEM-encoded `tls.crt` and `tls.key`
+- Networking: the outbound access listed under [Firewall requirements](/install-quick-start/#firewall-requirements); you may restrict it to the listed hosts
 
-Choose the installation type, based on your Site's functionalities. In case you are not using Docker/Podman/Kubernetes at your site, easiest "path forward" is to use either Docker or Podman.
+Use the deployment method your site already supports. For a site without an existing container platform, Docker or Podman is the shortest path.
 
 ## SiteRM-FE Installation First time (Docker/Podman)
 
-* Prerequisites:
-  * **Make sure you have docker/podman installed and service is up and running.**
-  * **Configuration files are present in the [SiteRM Configuration repo](https://github.com/sdn-sense/rm-configs) for your Site (Take a note of SiteName and MD5 Hash for Frontend Service). MD5 is optional - and if not specified, SiteRM will compute md5(hostname -f) by default. See [Configuration Layout](/customization/configuration-layout/) for details.**
-  * **You have Certificate, Key ready.**
+Before you start:
 
-* Clone the following repo on the machine, where Frontend will be installed: [https://github.com/sdn-sense/siterm-startup](https://github.com/sdn-sense/siterm-startup)
+- Install Docker or Podman and start its service.
+- Add the site configuration to the [SiteRM configuration repository](https://github.com/sdn-sense/rm-configs). Record the site name and the Frontend MD5 hash. The MD5 value is optional; SiteRM uses `md5(hostname -f)` when you omit it. See [Configuration Layout](/customization/configuration-layout/).
+- Have the certificate and private key ready.
+
+Clone [siterm-startup](https://github.com/sdn-sense/siterm-startup) on the Frontend host:
 
 ```bash
 git clone https://github.com/sdn-sense/siterm-startup
 ```
 
-* **It is recomended to use stable tag version. master branch is used for developement. Stable version is shown at the sidebar on the left** Use `git fetch --all --tags` and `git checkout <tag>`
-* Modify FE Contig File in cloned repo, path:`fe/conf/etc/siterm.yaml` and specify the SiteName and MD5 parameters for Frontend (based on your `mapping.yaml` file).
-* Modify Environment file in cloned repo, path:`fe/conf/environment` and change `MARIA_DB_PASSWORD`. This can be anything secure and should not change between redeployments. From SiteRM 1.6.5 the Frontend refuses to start if it is unset, still `REPLACEME`, or contains whitespace or any of `` " ' ` \ / & $ ; | < > ( ) ``.
-* Prepare ansible configuration file at `fe/conf/etc/ansible-conf.yaml`. For more details, see [Supported network devices](/getting-started/install-supported-network-devices/) page
-* **Obtain TLS certificates.** SiteRM requires a valid TLS certificate and private key. If you do not already have them, use Let's Encrypt:
+- Check out a stable release tag with `git fetch --all --tags` and `git checkout <tag>`. The `master` branch is for development; the current stable version appears in the documentation sidebar.
+- Set the Frontend site name and MD5 from `mapping.yaml` in `fe/conf/etc/siterm.yaml`.
+- Set `MARIA_DB_PASSWORD` in `fe/conf/environment`. Choose a secure value and keep it unchanged across redeployments. SiteRM 1.6.5 and later refuse to start when the value is empty, still set to `REPLACEME`, contains whitespace, or contains any of `` " ' ` \ / & $ ; | < > ( ) ``.
+- Prepare `fe/conf/etc/ansible-conf.yaml`. The [supported network devices guide](/getting-started/install-supported-network-devices/) covers device-specific settings.
+- Obtain a valid TLS certificate and private key. If you do not already have them, use Let's Encrypt:
 
   ```bash
   # Install certbot if not already present
@@ -50,12 +51,12 @@ git clone https://github.com/sdn-sense/siterm-startup
 
   | File | Use for SiteRM |
   | --- | --- |
-  | `fullchain.pem` | Use as `tls.crt` — **always use this, not `cert.pem`** |
+  | `fullchain.pem` | Use as `tls.crt`; **always use this, not `cert.pem`** |
   | `privkey.pem` | Use as `tls.key` |
 
-  > ⚠️ **Do not use `cert.pem`** as your `tls.crt`. It contains only the server certificate and omits the intermediate CA chain, which causes "unable to get local issuer certificate" validation errors. `fullchain.pem` includes both the server certificate and the full chain.
+  Use `fullchain.pem`, not `cert.pem`, for `tls.crt`. The latter omits the intermediate CA chain and causes `unable to get local issuer certificate` errors.
 
-  Let's Encrypt now issues **ECDSA P-256** certificates by default. This is fully supported by SiteRM; you do not need to request an RSA certificate.
+  SiteRM supports the ECDSA P-256 certificates that Let's Encrypt issues by default; you do not need to request an RSA certificate.
 
   **Verify the certificate and key match before copying:**
   ```bash
@@ -64,34 +65,32 @@ git clone https://github.com/sdn-sense/siterm-startup
   openssl pkey -in /etc/letsencrypt/live/<fqdn>/privkey.pem -pubout | openssl sha256
   ```
 
-* Copy Certificates to correct location:
-  * Certificate - copy `fullchain.pem` to `fe/conf/etc/secret-mount/tls.crt`
-  * Key - copy `privkey.pem` to `fe/conf/etc/secret-mount/tls.key`
+Copy the certificate and key into the startup tree:
 
   ```bash
   cp /etc/letsencrypt/live/<your-frontend-fqdn>/fullchain.pem fe/conf/etc/secret-mount/tls.crt
   cp /etc/letsencrypt/live/<your-frontend-fqdn>/privkey.pem fe/conf/etc/secret-mount/tls.key
   ```
-* Start the service: `cd fe/docker/ && ./run.sh -i latest`
-* **NOTE** -i (image) is `latest` (most stable image).
-* **NOTE** If your network device use only IPv6 for access, add `-n host` parameter to Start the service command. Full command will be: `cd fe/docker/ && ./run.sh -i latest -n host`
+- Start the service with `cd fe/docker/ && ./run.sh -i latest`. The `-i latest` option selects the stable image.
+- If the Frontend reaches a network device only over IPv6, use host networking: `cd fe/docker/ && ./run.sh -i latest -n host`.
 
 ## SiteRM-FE Installation First time (Kubernetes cluster with Helm)
 
-* Prerequisites:
-  * **Make sure you have Kubernetes cluster installed. You will need to have Kubernetes config and know namespace you want to use for deployment.**
-  * **Configuration files are present in Git Repo for your Site (Take a note of SiteName and MD5 Hash). MD5 is optional - and if not specified, SiteRM will compute md5(hostname) by default**
-  * **You have Certificate, Key available and valid (or you can use HELM Chart Certificate section if have cert-manager available).**
+Before you start:
 
-* Get the following override values file: [values.yaml](https://raw.githubusercontent.com/sdn-sense/helm-charts/refs/heads/main/siterm-fe/values.yaml)
-* Modify the downloaded file and specify the SiteName and MD5 parameters for that Specific Frontend and or any other parameters needed, e.g. Certificate Issuer details.
-* If done first time, install helm repo: `helm repo add siterm https://sdn-sense.dev/helm-charts`
-* Update to latest helm repo charts: `helm repo update`
-* Install the helm chart on your Kubernetes cluster: `helm install siterm siterm/siterm-fe -f values.yaml`
+- Have a working Kubernetes cluster, kubeconfig, and target namespace.
+- Add the site configuration to the Git repository and record the site name and MD5 hash. The MD5 value is optional; SiteRM uses `md5(hostname)` when you omit it.
+- Have a valid certificate and key, or configure the chart's certificate section if the cluster runs cert-manager.
+
+1. Download the chart's [values.yaml](https://raw.githubusercontent.com/sdn-sense/helm-charts/refs/heads/main/siterm-fe/values.yaml).
+2. Set the site name, Frontend MD5, certificate issuer, and any other site-specific values.
+3. Add the repository once: `helm repo add siterm https://sdn-sense.dev/helm-charts`.
+4. Refresh it: `helm repo update`.
+5. Install the chart: `helm install siterm siterm/siterm-fe -f values.yaml`.
 
 ## Check if services are running correctly
 
-**Docker/Podman:** Run these commands from inside the SiteRM Frontend container:
+Run the health checks inside the Frontend container:
 
 ```bash
 # Enter the Frontend container
@@ -108,9 +107,9 @@ kubectl exec -n sense <siterm-fe-pod> -- siterm-readiness
 kubectl exec -n sense <siterm-fe-pod> -- siterm-liveness
 ```
 
-**Web UI:** Once the Frontend is running, open `https://<your-frontend-fqdn>:<port>` in your browser. You should see the SiteRM topology dashboard. If the page loads correctly, the service is operational.
+Open `https://<your-frontend-fqdn>:<port>` and confirm that the SiteRM topology dashboard loads.
 
-**Verify Ansible connectivity to switches:**
+Check Ansible connectivity to the configured switches:
 
 ```bash
 # From inside the Frontend container, test Ansible can reach a configured switch
@@ -120,4 +119,4 @@ siterm-ansible-runner --printports
 siterm-ansible-runner --fulldebug
 ```
 
-**Monitoring:** All SiteRM deployments are monitored by the Autogole Grafana dashboard. If your site is not yet registered, contact the SENSE team at sense-info@es.net. See [SiteRM Operations](/operational/siterm-operations/) for full details.
+AutoGOLE Grafana monitors SiteRM deployments. If the site is not registered, contact **sense-info@es.net**. See [SiteRM Operations](/operational/siterm-operations/) for details.

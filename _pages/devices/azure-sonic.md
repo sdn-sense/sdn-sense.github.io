@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**Azure SONiC** (Software for Open Networking in the Cloud) is an open-source network operating system based on Linux and Debian. SiteRM controls these devices using the `sense.sonic` Ansible collection. Azure SONiC supports VLAN creation, BGP control, and BGP multipath through SENSE.
+SiteRM manages switches running **Azure SONiC** (Software for Open Networking in the Cloud) through the `sense.sonic` Ansible collection. SONiC is an open-source network operating system based on Linux and Debian. The integration supports VLAN creation, BGP control, and BGP multipath.
 
 | Property | Value |
 |---|---|
@@ -47,7 +47,7 @@ inventory:
 
 ## Facts Collection
 
-SiteRM executes the following commands to collect topology and interface information from Azure SONiC devices:
+SiteRM runs these commands to collect topology and interface data from Azure SONiC:
 
 ```bash
 show runningconfiguration all
@@ -55,14 +55,14 @@ show interfaces status
 show lldp neighbor
 ```
 
-**Information extracted:**
+SiteRM extracts:
 - Full running configuration as JSON (VLANs, port assignments, BGP, VRFs, static routes)
 - Interface status: operational state, MTU, speed, media type, line protocol
 - Port-channel members and VLAN membership (tagged/untagged)
 - IPv4 and IPv6 addresses with subnet information
 - Static routes with next hop and VRF info
 - MAC addresses
-- LLDP neighbor details: local port, remote system name, remote port ID, chassis ID — used for topology stitching
+- LLDP neighbor details, including the local port, remote system name, remote port ID, and chassis ID used to stitch the topology
 
 ---
 
@@ -72,14 +72,14 @@ Azure SONiC uses a management framework based on the SONiC configuration databas
 
 ### Example: VLAN 3617, VRF `lhcone`, port `Port-channel 102`
 
-When SENSE provisions a VLAN on SONiC, the collection configures the SONiC device to create:
+When SENSE provisions a VLAN, the collection creates:
 
 - A VLAN interface (`Vlan3617`) with the specified MTU and IPv6/IPv4 address
 - VRF binding: the VLAN interface is attached to the specified VRF
 - Trunk port membership: the physical port or port-channel is added to the VLAN's tagged member list
 - A description identifying the SENSE service connection
 
-The equivalent SONiC CLI commands would be:
+The equivalent SONiC CLI commands are:
 
 ```bash
 config vlan add 3617
@@ -105,7 +105,7 @@ Azure SONiC BGP is managed through FRRouting (FRR) which is embedded in SONiC. T
 
 ### Example: BGP (ASN 64513, VRF `lhcone`)
 
-The SENSE provisioning creates:
+SENSE creates:
 - IPv6 prefix lists for inbound and outbound route filtering
 - Route maps binding the prefix lists
 - BGP neighbor configuration with VRF-scoped address-family
@@ -149,7 +149,7 @@ ping6 -c 10 -W 5 fc00:0:0:0:0:0:0:5a
 ping -c 10 -W 5 10.0.0.1
 ```
 
-**Note:** Azure SONiC uses Linux-style ping (`ping6` for IPv6, `ping` for IPv4) with `-c` (count) and `-W` (timeout in seconds) flags. VRF-aware ping is done by specifying the source interface or VRF namespace.
+Azure SONiC uses Linux-style ping: `ping6` for IPv6 and `ping` for IPv4, with `-c` for the count and `-W` for the timeout in seconds. For a VRF-aware ping, specify the source interface or VRF namespace.
 
 ### Traceroute
 
@@ -187,11 +187,11 @@ sonic_s0:
 
 ## Known Limitations and Notes
 
-- **No QoS**: Azure SONiC does not support SENSE network-level QoS rate limiting. Traffic shaping must be configured independently using SONiC QoS profiles.
-- **BGP Multipath**: Supported. Multiple VLAN + BGP peer pairs can share the same port with independent routing paths.
-- **SONiC version**: The sense-sonic-collection has been tested against Azure SONiC versions used at research and HPC sites. Behavior may vary between SONiC builds.
-- **FRR inside SONiC**: BGP runs via the embedded FRR process. Ensure FRR BGP is enabled in the SONiC configuration before deploying SENSE BGP control.
-- **LLDP**: Required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
+- Azure SONiC does not support SENSE network-level QoS rate limiting. Traffic shaping must be configured independently using SONiC QoS profiles.
+- BGP multipath is supported. Multiple VLAN + BGP peer pairs can share the same port with independent routing paths.
+- The sense-sonic-collection has been tested against Azure SONiC versions used at research and HPC sites. Behavior may vary between SONiC builds.
+- BGP runs via the embedded FRR process. Ensure FRR BGP is enabled in the SONiC configuration before deploying SENSE BGP control.
+- LLDP is required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
 
 ---
 

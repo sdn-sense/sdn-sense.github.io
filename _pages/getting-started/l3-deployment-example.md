@@ -12,20 +12,20 @@ sidebar:
   nav: "docs"
 ---
 
-This page walks through a complete SiteRM deployment for a storage site with **8 data servers (DTNs) and one redirector**, prepared so that SENSE can build Layer 3 priority paths (BGP over a dedicated VLAN) for Rucio/FTS transfers. It covers the work a site does once, by hand: IPv6 allocation, router configuration, host networking, DNS, certificates, the storage redirector and the SiteRM configuration. It then shows what SiteRM changes on the network for each request.
+This example prepares a storage site with 8 data servers (DTNs) and one redirector for SENSE Layer 3 priority paths. Each path uses BGP over a dedicated VLAN for Rucio and FTS transfers. The site administrator configures the IPv6 space, routers, hosts, DNS, certificates, storage redirector, and SiteRM once. SiteRM then adds and removes the per-request network configuration.
 
 There are two ways to provide the address space:
 
-- **Model A (recommended): one /60** routed to the SENSE router. The router has one gateway address for the whole /60, the hosts have one address in each of its 16 /64s, and SENSE uses each /64 as a separate path. Most of this page uses Model A.
-- **Model B: individual /64s**, each with its own gateway and configured by hand on the network devices. See [Model B](#model-b-individual-64s) for what changes.
+- Model A (recommended): one /60 routed to the SENSE router. The router has one gateway address for the whole /60, every host has one address in each of its 16 /64s, and SENSE uses each /64 as a separate path. Most examples use this model.
+- Model B: individual /64s, each with its own gateway and configured by hand on the network devices. See [Model B](#model-b-individual-64s) for what changes.
 
-> All addresses, names and AS numbers on this page are documentation values: `2001:db8::/32` (RFC 3849), `example.org`, `192.0.2.0/24` and AS 64496 (RFC 5398). Replace them with your own. Contact the SENSE team (**sense-info@es.net**) before you start: they assign the private ASN and the VLAN range, and provide the ESnet port details.
+> The addresses, names, and AS numbers are documentation values: `2001:db8::/32` (RFC 3849), `example.org`, `192.0.2.0/24`, and AS 64496 (RFC 5398). Replace them with values from your site. Before starting, contact the SENSE team at sense-info@es.net for a private ASN, a VLAN range, and the ESnet port details.
 
 ## How SENSE steers traffic
 
-SENSE steers traffic by **subnet**. Each priority path carries exactly one /64 at each site. For a request, SiteRM creates a VLAN from the SENSE router through ESnet to the remote site, opens a BGP session over it and announces only that /64. Traffic between the two /64s follows the priority path. All other traffic stays on the normal routed path.
+SENSE steers traffic by subnet. Each priority path carries exactly one /64 at each site. For a request, SiteRM creates a VLAN from the SENSE router through ESnet to the remote site, opens a BGP session over it and announces only that /64. Traffic between the two /64s follows the priority path. All other traffic stays on the normal routed path.
 
-A storage cluster therefore has to be reachable on several /64s at once: every data server and the redirector has one address in every /64. The Data Movement Manager (DMM) gives Rucio a different set of endpoints for each path, for example `redir-f013.t2.example.org` for the path that uses the `f013` subnet.
+A storage cluster must therefore be reachable on several /64s at once. Every data server and the redirector has one address in every /64. The Data Movement Manager (DMM) gives Rucio a separate endpoint set for each path, such as `redir-f013.t2.example.org` for the `f013` subnet.
 
 ## The example site
 
@@ -44,7 +44,7 @@ A storage cluster therefore has to be reachable on several /64s at once: every d
 
 The priority paths in this example are IPv6 only. Hosts keep their existing IPv4 management addresses; SiteRM Agents use them to identify themselves.
 
-The router commands on this page are for Cisco NX-OS. The base configuration is the same idea on every platform; see [Network Devices](/getting-started/install-supported-network-devices/) for the commands SiteRM runs on other NOS.
+The router commands use Cisco NX-OS. The same design applies to other platforms; [Network Devices](/getting-started/install-supported-network-devices/) lists the commands SiteRM runs on each NOS.
 
 ## Choose an addressing model
 
@@ -63,7 +63,7 @@ The router commands on this page are for Cisco NX-OS. The base configuration is 
 
 ![Model A topology]({{ site.url }}{{ site.baseurl }}/images/l3-example-model-a.svg "Model A: one /60 routed to the SENSE router")
 
-Every host uses the **same host id in every subnet**: `dtn-01` is `::100` everywhere, `dtn-08` is `::800` and the redirector is `::900`. The XRootD redirector plugin requires this, and it keeps DNS readable.
+Every host keeps the same host ID in every subnet: `dtn-01` is `::100`, `dtn-08` is `::800`, and the redirector is `::900`. The XRootD redirector plugin requires this layout, and it keeps the DNS records readable.
 
 The SENSE router has a single gateway address, `2001:db8:6020:f010::1/60`, and every host uses it for all 16 subnets.
 
@@ -80,7 +80,7 @@ The BGP peering addresses on the request VLANs (`fc00::...`) come from SiteRM's 
 
 ## Step 1: Allocate the IPv6 space
 
-1. Request one **/60 that starts on a /60 boundary**. The last hex digit of the fourth group must be 0: `2001:db8:6020:f010::/60` covers `f010` to `f01f`.
+1. Request one /60 that starts on a /60 boundary. The last hex digit of the fourth group must be 0: `2001:db8:6020:f010::/60` covers `f010` to `f01f`.
 2. List the 16 /64s inside it:
 
    ```bash
@@ -95,7 +95,7 @@ The BGP peering addresses on the request VLANs (`fc00::...`) come from SiteRM's 
 
 ## Step 2: Configure the network devices (once, by hand)
 
-SiteRM only adds and removes per-request configuration: VLANs on the WAN port, the VLAN interface with the peering address, prefix-lists, route-maps, BGP neighbors and `network` statements. Everything in this step is base configuration that you apply and own.
+SiteRM adds and removes only the per-request pieces: WAN VLANs, the VLAN interface and peering address, prefix lists, route maps, BGP neighbors, and `network` statements. You own the base configuration in this step.
 
 ### Border router
 
@@ -191,8 +191,8 @@ SiteRM needs to change VLANs, VLAN interfaces, trunk allowed lists, prefix-lists
 
 ### Devices in between
 
-- If the SENSE router does not connect directly to the ESnet port, every device in between must carry **VLANs 3600-3619 tagged** end to end. SiteRM does not configure these devices.
-- If the hosts connect through access switches, those switches must carry **VLAN 1010** to the SENSE router.
+- If the SENSE router does not connect directly to the ESnet port, every device in between must carry VLANs 3600-3619 tagged end to end. SiteRM does not configure these devices.
+- If the hosts connect through access switches, those switches must carry VLAN 1010 to the SENSE router.
 - MTU 9216 on every hop.
 
 ## Step 3: Configure the hosts
@@ -275,7 +275,7 @@ Notes:
 
 ### Optional: one interface per subnet (macvlan)
 
-The single-interface layout above is all SENSE needs. Use one interface per subnet only when you need it, for example to separate the subnets (firewall rules, a container per subnet), to get byte counters per subnet from node_exporter, or to put a subnet on its own VLAN.
+The single-interface layout is enough for SENSE. Use one interface per subnet only for isolation, per-subnet Node Exporter counters, a container per subnet, or a dedicated VLAN.
 
 Each SENSE /64 then gets a macvlan on top of the data NIC. Because the subnet has its own interface, it also needs its own routing table and source rule, so that its traffic leaves through that interface. Replace the `for` loop in the script with:
 
@@ -314,7 +314,7 @@ Naming convention (from the UCSD deployment):
 | Data server 01 | `dtn-01.t2.example.org` | `dtn-f011-01.t2.example.org` |
 | Redirector | `redir.t2.example.org` | `redir-f011.t2.example.org` |
 
-Create **both forward (AAAA) and reverse (PTR) records**. dCache pools turn the selected IP address back into a name with a DNS lookup, and the redirects, TPC transfers and certificate checks all use the names. This script prints all records for the example (9 hosts x 16 subnets = 144 names):
+Create both forward (AAAA) and reverse (PTR) records. dCache pools turn the selected IP address back into a name with a DNS lookup, and the redirects, TPC transfers and certificate checks all use the names. This script prints all records for the example (9 hosts x 16 subnets = 144 names):
 
 ```python
 #!/usr/bin/env python3
@@ -375,7 +375,7 @@ dig +short -x 2001:db8:6020:f013::300          # dtn-f013-03.t2.example.org.
 
 ## Step 5: Host certificates
 
-Each data server and the redirector needs one host certificate that lists **all of its names** (16 per host in Model A) as Subject Alternative Names. The plain name (`dtn-03.t2.example.org`) must be included because SAM tests use it.
+Each data server and the redirector needs one host certificate that lists all of its names (16 per host in Model A) as Subject Alternative Names. The plain name (`dtn-03.t2.example.org`) must be included because SAM tests use it.
 
 ```bash
 DOMAIN=t2.example.org
@@ -401,12 +401,12 @@ The SiteRM Frontend has its own certificate. See the [Quick-Start Guide](/instal
 
 ## Step 6: Storage: XRootD and the HAProxy redirector
 
-The redirector must keep a client inside one subnet: a request sent to `redir-f013` must be redirected to a `dtn-f013-NN` name, never to another subnet. Four options are known:
+The redirector must keep each client in one subnet. A request sent to `redir-f013` must go to a `dtn-f013-NN` name, never to another subnet. Four options are documented here:
 
 | Option | Status |
 | --- | --- |
 | XRootD redirector plugin (`xrootd.redirlib ... subnet_size=64`) | R&D. Known issues: not called on `COPY`, so redirects are wrong when the site is the TPC destination; IPv4 clients are sent to a nonexistent name. |
-| **HAProxy in HTTPS redirect mode** | **Recommended**, used in this example. |
+| HAProxy in HTTPS redirect mode | Recommended, used in this example. |
 | Kubernetes with Multus, one pod per subnet | Works, needs Kubernetes. |
 | Network namespaces per subnet, by hand | Not recommended. |
 
@@ -567,7 +567,7 @@ end)
 
 ### Using dCache instead of XRootD
 
-With dCache, run the WebDAV door in **proxy mode** on a host configured as in [Step 3](#step-3-configure-the-hosts). Only the door host needs the extra subnets; the pools stay on a single subnet. Add more proxy doors if one is not enough.
+With dCache, run the WebDAV door in proxy mode on a host configured as in [Step 3](#step-3-configure-the-hosts). Only the door host needs the extra subnets; the pools stay on a single subnet. Add more proxy doors if one is not enough.
 
 ```
 # Address the door uses for its internal connection to the pools
@@ -605,7 +605,7 @@ T2_US_Example/
 
 ### mapping.yaml
 
-Each key is the MD5 of the name that `hostname` prints **on that machine** (short or fully qualified, whichever it prints):
+Each key is the MD5 of the name that `hostname` prints on that machine (short or fully qualified, whichever it prints):
 
 ```bash
 for H in sense-fe dtn-01 dtn-02 dtn-03 dtn-04 dtn-05 dtn-06 dtn-07 dtn-08; do
@@ -698,7 +698,7 @@ cisconx_s0:
 
 ### Frontend: Ansible inventory
 
-`fe/conf/etc/ansible-conf.yaml` on the Frontend host. It holds credentials: **never commit it to Git**.
+`fe/conf/etc/ansible-conf.yaml` on the Frontend host. It holds credentials, so never commit it to Git.
 
 ```yaml
 inventory:
@@ -755,15 +755,15 @@ qos:
 
 For the other seven data servers, change `ip`, `node_exporter`, `hostname` and `port`.
 
-With `qos.interfaces` set, SiteRM shares the bandwidth of a priority path over all hosts that have an address in that /64, in proportion to their NIC speed. In this example a 200 Gb/s path on `f013` gives each of the 8 data servers 200 x 100 / 800 = **25 Gb/s**. See [Quality of Service](/operational/quality-of-service/).
+With `qos.interfaces` set, SiteRM shares the bandwidth of a priority path over all hosts that have an address in that /64, in proportion to their NIC speed. In this example a 200 Gb/s path on `f013` gives each of the 8 data servers 200 x 100 / 800 = 25 Gb/s. See [Quality of Service](/operational/quality-of-service/).
 
 ## Step 8: Check everything before the first request
 
-- **SiteRM Frontend web UI:** `cisconx_s0` shows `Ethernet1/36` and `Ethernet1/1` ... `Ethernet1/8`, all 8 Agents are reporting, and the [Topology View](/operational/topology-view/) shows the hosts under the switch.
-- **SENSE router:** `show ipv6 route 2001:db8:6020:f013::/64` shows the static route via `Vlan1010`. `show bgp ipv6 unicast summary` shows no neighbors yet.
-- **Routed path:** from a remote host, `ping6` and `traceroute6` to a few SENSE names (`dtn-f013-03`, `redir-f01f`) go through the border router and then the SENSE router.
-- **Storage:** the subnet tests from [Step 6](#test-that-each-subnet-stays-in-its-subnet) pass for several subnets.
-- **SENSE team:** confirm that the Orchestrator sees the routing service of `cisconx_s0` with the 15 /64s and AS 65010.
+- In the SiteRM Frontend web UI, `cisconx_s0` shows `Ethernet1/36` and `Ethernet1/1` ... `Ethernet1/8`, all 8 Agents are reporting, and the [Topology View](/operational/topology-view/) shows the hosts under the switch.
+- On the SENSE router, `show ipv6 route 2001:db8:6020:f013::/64` shows the static route via `Vlan1010`. `show bgp ipv6 unicast summary` shows no neighbors yet.
+- For the routed path, from a remote host, `ping6` and `traceroute6` to a few SENSE names (`dtn-f013-03`, `redir-f01f`) go through the border router and then the SENSE router.
+- For storage, the subnet tests from [Step 6](#test-that-each-subnet-stays-in-its-subnet) pass for several subnets.
+- With the SENSE team, confirm that the Orchestrator sees the routing service of `cisconx_s0` with the 15 /64s and AS 65010.
 
 ## What SiteRM does for one request
 
@@ -823,7 +823,7 @@ interface Ethernet1/36
 
 ## Model B: individual /64s
 
-Use Model B when a /60 is not available and the site can only provide separate /64s. Each /64 is a separate subnet with its own gateway address on the SENSE router.
+Use Model B when the site cannot allocate a /60. Each /64 then has its own gateway address on the SENSE router.
 
 ![Model B topology]({{ site.url }}{{ site.baseurl }}/images/l3-example-model-b.svg "Model B: individual /64s")
 
@@ -837,8 +837,8 @@ Use Model B when a /60 is not available and the site can only provide separate /
 
 The steps are the same as Model A. What changes:
 
-1. **Allocation:** each /64 must be unused everywhere else at the site. If a /64 was configured on an existing VLAN, remove it there first.
-2. **Border router:** one route per /64, and each /64 must be covered by your upstream and LHCONE announcements:
+1. Allocation: each /64 must be unused everywhere else at the site. If a /64 was configured on an existing VLAN, remove it there first.
+2. Border router: one route per /64, and each /64 must be covered by your upstream and LHCONE announcements:
 
    ```
    ipv6 route 2001:db8:7a00:100::/64  2001:db8:7a00:ff00::2
@@ -847,7 +847,7 @@ The steps are the same as Model A. What changes:
    ipv6 route 2001:db8:7a00:4a13::/64 2001:db8:7a00:ff00::2
    ```
 
-3. **SENSE router:** one gateway address per /64. Each /64 is then a connected route, so BGP finds the exact /64 without static routes:
+3. SENSE router: one gateway address per /64. Each /64 is then a connected route, so BGP finds the exact /64 without static routes:
 
    ```
    interface Vlan1010
@@ -863,7 +863,7 @@ The steps are the same as Model A. What changes:
 
    Some NX-OS releases accept a plain repeated `ipv6 address` line instead of `secondary`. After applying, run `show ipv6 interface Vlan1010` and check that all four addresses are listed.
 
-4. **Hosts:** all addresses still go on the data NIC, but each /64 now has its own gateway. Each SENSE /64 therefore gets its own routing table and a source rule, so traffic from that address always leaves through that /64's gateway. Use this script instead of the Model A one:
+4. Hosts: all addresses still go on the data NIC, but each /64 now has its own gateway. Each SENSE /64 therefore gets its own routing table and a source rule, so traffic from that address always leaves through that /64's gateway. Use this script instead of the Model A one:
 
    ```bash
    #!/bin/bash
@@ -896,11 +896,11 @@ The steps are the same as Model A. What changes:
 
    Check: `ip -6 rule show | grep -c 'lookup 2'` prints 3, and `ip -6 route get 2001:db8:9000:a2::200 from 2001:db8:7a00:3922::300` shows `via 2001:db8:7a00:3922::1 dev enp1s0f0np0 table 202`.
 
-5. **DNS:** in the generator set `DEFAULT_NET = "2001:db8:7a00:100::/64"` and `SENSE_NETS = ["2001:db8:7a00:2841::/64", "2001:db8:7a00:3922::/64", "2001:db8:7a00:4a13::/64"]` (36 names).
-6. **Certificates:** `TAGS="2841 3922 4a13"` (4 names per host).
-7. **HAProxy:** `PREFIX=2001:db8:7a00` and `TAGS="2841 3922 4a13"`.
-8. **SiteRM:** list the three SENSE /64s in `ipv6-subnet-pool`, `metadata.xrootd` and each Agent's `qos.interfaces.*.ipv6_range`.
-9. **CRIC / LHCONE:** register every /64.
+5. DNS: in the generator set `DEFAULT_NET = "2001:db8:7a00:100::/64"` and `SENSE_NETS = ["2001:db8:7a00:2841::/64", "2001:db8:7a00:3922::/64", "2001:db8:7a00:4a13::/64"]` (36 names).
+6. Certificates: `TAGS="2841 3922 4a13"` (4 names per host).
+7. HAProxy: `PREFIX=2001:db8:7a00` and `TAGS="2841 3922 4a13"`.
+8. SiteRM: list the three SENSE /64s in `ipv6-subnet-pool`, `metadata.xrootd` and each Agent's `qos.interfaces.*.ipv6_range`.
+9. CRIC / LHCONE: register every /64.
 
 Adding a fourth path later means repeating every item above for the new /64.
 
@@ -908,7 +908,7 @@ If the hosts must keep an existing production address and default route on anoth
 
 ## Checklist for the SENSE team
 
-Send this when you are ready. It answers the standard site questions.
+Send the SENSE team these details when the site is ready:
 
 1. SENSE router model and NOS version.
 2. Login method for SiteRM: password or SSH key. Credentials go only into `ansible-conf.yaml` on the Frontend, never into Git or email.

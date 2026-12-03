@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**Arista EOS** (Extensible Operating System) is the network operating system for Arista switches. SiteRM controls these devices using the `sense.aristaeos` Ansible collection. Arista EOS supports VLAN creation and hardware-level QoS but does not support BGP control through SENSE.
+SiteRM manages Arista switches running **EOS** (Extensible Operating System) through the `sense.aristaeos` Ansible collection. It can create VLANs and apply hardware QoS. SENSE BGP control is not available for EOS.
 
 | Property | Value |
 |---|---|
@@ -47,7 +47,7 @@ inventory:
 
 ## Facts Collection
 
-SiteRM executes the following commands to collect topology and interface information from Arista EOS devices:
+SiteRM runs these commands to collect topology and interface data from Arista EOS:
 
 ```bash
 show version | json
@@ -65,16 +65,16 @@ show ip route vrf all | json
 show ipv6 route vrf all | json
 ```
 
-**Information extracted:**
+SiteRM extracts:
 - System version and hardware platform
 - Interface details: description, MAC, MTU, bandwidth/speed, operational status, IPv4/IPv6 addresses, VRF assignments
 - VLAN memberships and switchport trunk/access assignments
-- LLDP neighbors: remote hostname, port, chassis ID — used for topology stitching
+- LLDP neighbors, including the remote hostname, port, and chassis ID used to stitch the topology
 - Running configuration: VRF definitions, port-channel configuration
 
 ### Facts Subset Control (`ansparams.subset_config`)
 
-Facts are gathered in subsets that always run in a fixed, deterministic order: **`default` &rarr; `routing`**. Either can be turned off per host from `/etc/ansible-conf.yaml`, under `inventory.<host>.ansparams.subset_config` — a dict of subset name &rarr; `true`/`false`; omitted subsets stay enabled:
+Facts run in this order: **`default` &rarr; `routing`**. You can disable either subset per host in `/etc/ansible-conf.yaml` under `inventory.<host>.ansparams.subset_config`. Set the subset name to `true` or `false`; omitted subsets stay enabled:
 
 ```yaml
 inventory:
@@ -120,7 +120,7 @@ interface Ethernet30/1
  switchport trunk allowed vlan remove 1798
 ```
 
-**Note:** On Arista EOS, deleting the VLAN does not automatically remove it from trunk ports. SiteRM explicitly issues `switchport trunk allowed vlan remove` for each port when deleting a VLAN.
+Deleting a VLAN on Arista EOS does not remove it from trunk ports. SiteRM therefore runs `switchport trunk allowed vlan remove` for each port during deletion.
 
 ---
 
@@ -200,7 +200,7 @@ ping ipv6 fc00:0:0:0:0:0:0:17 timeout 5 repeat 10
 ping vrf lhcone ip 10.0.0.1 timeout 5 repeat 10
 ```
 
-**Note:** Arista EOS uses the `ipv6` / `ip` keyword after `ping` (unlike OS 9/10 which use `ping6`), and uses `timeout` + `repeat` keywords (not `-c`/`-i` flags).
+Arista EOS puts the `ipv6` or `ip` keyword after `ping`, unlike OS 9/10, which use `ping6`. It also uses `timeout` and `repeat` instead of `-c` and `-i`.
 
 ### Traceroute
 
@@ -236,10 +236,10 @@ aristaeos_s0:
 
 ## Known Limitations and Notes
 
-- **No BGP control**: Arista EOS does not support SENSE BGP control. Network routing to/from SENSE VLANs must be configured manually or via other automation tools.
-- **QoS maximum policy rate**: There is a platform-enforced maximum police rate. The `max_policy_rate` site configuration parameter can be used to cap the maximum rate applied per class. Refer to Arista documentation for per-platform limits.
-- **QoS traffic classes**: SENSE uses traffic classes 7 (guaranteedCapped), 4 (softCapped), and 2 (bestEffort). Ensure these classes are not already in use on the device.
-- **LLDP**: Required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
+- Arista EOS does not support SENSE BGP control. Network routing to/from SENSE VLANs must be configured manually or via other automation tools.
+- There is a platform-enforced maximum police rate. The `max_policy_rate` site configuration parameter can be used to cap the maximum rate applied per class. Refer to Arista documentation for per-platform limits.
+- For QoS, SENSE uses traffic classes 7 (guaranteedCapped), 4 (softCapped), and 2 (bestEffort). Ensure these classes are not already in use on the device.
+- LLDP is required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
 
 ---
 

@@ -10,11 +10,11 @@ sidebar:
 
 ## Debugger configuration files
 
-Debugger could have it's own configuration file, but generally, this is not required. Debugger is expected to run on the same node as Agent, in this case Debugger can point to the same configuration file as Agent. Point debugger to the same Sitename and MD5 as Agent.
+A Debugger can have its own configuration file, but normally shares the Agent's `main.yaml` on the same host. Use the Agent's site name and MD5 mapping for the Debugger.
 
 ## Manual file mode
 
-Git-backed configuration is the default. To run a Debugger from a local `main.yaml` file instead, provide that file at startup — this is the same mechanism used by [Agent manual file mode](/customization/configuration-agent/#manual-file-mode), and the same `main.yaml` can be shared between Agent and Debugger on the same node.
+Git-backed configuration is the default. To use a local file, provide `main.yaml` at startup. This is the same [manual file mode used by the Agent](/customization/configuration-agent/#manual-file-mode), and both services can share the file on one node.
 
 **Docker/Podman:**
 
@@ -41,4 +41,4 @@ manualConfig:
         sitename: T3_US_SITENAME
 ```
 
-`MAPPING_TYPE` is always `Agent` for Debugger (there is no separate Debugger mapping type) — the chart and `run.sh` set this automatically.
+Debugger has no separate mapping type. Its `MAPPING_TYPE` is always `Agent`; the chart and `run.sh` set it automatically.

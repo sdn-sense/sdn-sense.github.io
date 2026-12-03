@@ -8,9 +8,9 @@ sidebar:
   nav: "docs"
 ---
 
-## Intro
+<a id="intro"></a>
 
-The [Frontend Configuration](/customization/configuration-frontend/) page documents the parameters most sites need to set. This page documents the remaining **advanced** sections of the Frontend `main.yaml`.
+The [Frontend Configuration](/customization/configuration-frontend/) page covers the settings most sites need. This page covers the optional sections of the Frontend `main.yaml`.
 
 All of the sections below live at the top level of the Frontend `main.yaml`, as siblings of `MAIN.general`:
 
@@ -32,15 +32,13 @@ MAIN:
     ...
 ```
 
-> **All of these sections are optional.** SiteRM presets every value at runtime with the defaults shown below; the defaults are *not* written back into Git. Only add a section (or an individual key) when you need to override a default. Most sites never touch any of these.
+> Every section on this page is optional. SiteRM supplies the defaults at runtime and does not write them back to Git. Add only the keys you need to override.
 >
-> `prefixes` and `servicedefinitions` are protocol-level constants (RDF/MRML namespaces and OGF/NSI service-definition URIs). Do **not** change them unless the SENSE team explicitly asks you to — a mismatch breaks topology publication and orchestrator negotiation.
-
----
+> `prefixes` and `servicedefinitions` are protocol constants: RDF/MRML namespaces and OGF/NSI service-definition URIs. Change them only at the SENSE team's direction. A mismatch breaks topology publication and Orchestrator negotiation.
 
 ## `MAIN.ansible`
 
-Controls how the Frontend invokes [`ansible-runner`](https://ansible.readthedocs.io/projects/runner/) when the site `plugin` is `ansible`. In normal operation you only ever tune the **runtime** keys (timeouts, retries, verbosity). The path keys must match the on-disk layout created by the SENSE Ansible collection — changing them without moving the files will stop all device configuration.
+This section controls how the Frontend invokes [`ansible-runner`](https://ansible.readthedocs.io/projects/runner/) when the site uses the `ansible` plugin. Most sites only tune timeouts, retries, or verbosity. The path settings must match the on-disk layout created by the SENSE Ansible collection. If they point elsewhere, device configuration stops working.
 
 SiteRM runs Ansible in three independent contexts, each with its own set of keys distinguished by a suffix:
 
@@ -68,12 +66,12 @@ Replace `<suffix>` with nothing, `_singleapply`, or `_debug`.
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `ansible_runtime_job_timeout` | `300` | Seconds. Exported as `ANSIBLE_RUNNER_TIMEOUT` — hard cap on a single playbook run. |
-| `ansible_runtime_idle_timeout` | `300` | Seconds. Exported as `ANSIBLE_RUNNER_IDLE_TIMEOUT` — abort a run that produces no output for this long. |
+| `ansible_runtime_job_timeout` | `300` | Hard limit, in seconds, for one playbook run. Exported as `ANSIBLE_RUNNER_TIMEOUT`. |
+| `ansible_runtime_idle_timeout` | `300` | Seconds without output before a run is aborted. Exported as `ANSIBLE_RUNNER_IDLE_TIMEOUT`. |
 | `ansible_runtime_retry` | `3` | How many times to retry a playbook that fails with a transient error (e.g. an artifact file disappearing during concurrent cleanup). |
 | `ansible_runtime_retry_delay` | `5` | Seconds to wait between retries. |
 
-Example — a large fabric that needs longer playbook runs and more verbose logs while debugging:
+Example for a large fabric that needs longer playbook runs and more verbose debug logs:
 
 ```yaml
 MAIN:
@@ -98,7 +96,7 @@ Per-daemon behaviour tuning for the **ProvisioningService** (automatic retry of 
 | `failedretrycount` | `10` | Maximum retry attempts per delta UUID. Once reached, the UUID is dropped from the retry list and only a ProvisioningService restart resets the counter. |
 | `failedretrytimeout` | `60` | Base back-off in seconds. The next retry for a UUID is scheduled at `last_failure_time + failedretrytimeout * current_retry_count`, i.e. the delay grows on every attempt. |
 
-Example — be less aggressive about retries:
+Example with fewer, slower retries:
 
 ```yaml
 MAIN:
@@ -129,14 +127,18 @@ Defines which [debug actions](/customization/configuration-debugger/) the Fronte
 | `maxruntime` | `86400` | Seconds. Used to compute each request's absolute deadline (`runtime = now + maxruntime`); the action is force-stopped at that point regardless of `time`. |
 | `defaults` | varies per type | Map of request parameters injected into every request of this type when the caller omits them (e.g. `onetime`, `streams`, `count`, `timeout`, `packetsize`, `port`). |
 
-### Server (listener) types — `iperf-server`, `fdt-server`, `ethr-server`
+<a id="server-listener-types--iperf-server-fdt-server-ethr-server"></a>
+
+### Server (listener) types: `iperf-server`, `fdt-server`, `ethr-server`
 
 | Key | Default | Description |
 | --- | --- | --- |
 | `minport` | `40000` (iperf), `42000` (fdt), `44000` (ethr) | Lowest listening port SiteRM will assign. |
 | `maxports` | `2000` | Size of the port window. The assigned port is `minport + (db_id % maxports)`, so ports cycle within `[minport, minport + maxports)`. |
 
-### Client (stream) types — `iperf-client`, `fdt-client`, `ethr-client`
+<a id="client-stream-types--iperf-client-fdt-client-ethr-client"></a>
+
+### Client (stream) types: `iperf-client`, `fdt-client`, `ethr-client`
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -160,9 +162,9 @@ Defines which [debug actions](/customization/configuration-debugger/) the Fronte
 
 ### Types with only the common keys
 
-`arp-table`, `tcpdump`, `traceroute`, `traceroutenet` — each accepts only `deftime`, `maxruntime`, and `defaults` (`{"onetime": true}`).
+`arp-table`, `tcpdump`, `traceroute`, and `traceroutenet` accept only `deftime`, `maxruntime`, and `defaults` (`{"onetime": true}`).
 
-Example — allow longer iperf3 tests and more parallel streams:
+Example allowing longer iperf3 tests and more parallel streams:
 
 ```yaml
 MAIN:
@@ -252,4 +254,4 @@ MAIN:
       - ifHCOutBroadcastPkts
 ```
 
-Each name must be resolvable by the SNMP implementation on the target device. Adding an object that a device does not implement simply yields no data for that device.
+The target device's SNMP implementation must resolve each name. An unsupported object returns no data for that device.

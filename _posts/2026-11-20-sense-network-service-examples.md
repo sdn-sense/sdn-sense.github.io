@@ -236,7 +236,7 @@ A debug IP adds an address to a SiteRM-controlled VLAN interface on a capable si
 }
 ```
 
-This combined form—endpoint addresses plus debug addresses—is the portable, checked-in example. Request it only when the selected switching services advertise `config-debug-ip`. SiteRM applies the diagnostic address to the provisioned VLAN interface; device support for active probes still varies, so check the [network-device capability table]({{ '/getting-started/install-supported-network-devices/' | relative_url }}).
+This combined form (endpoint addresses plus debug addresses) is the portable, checked-in example. Request it only when the selected switching services advertise `config-debug-ip`. SiteRM applies the diagnostic address to the provisioned VLAN interface; device support for active probes still varies, so check the [network-device capability table]({{ '/getting-started/install-supported-network-devices/' | relative_url }}).
 
 ## Layer 3 BGP peering
 
@@ -384,7 +384,7 @@ For a 10 Gbps guaranteed-capped request, capacity is Mbps:
 }
 ```
 
-`softCapped` is also used by SiteRM for a guaranteed minimum that may burst when capacity is available. The client schema additionally recognizes `anyAvailable`, but it is not a portable SiteRM recipe; use only classes exposed by the selected profile. Network-device policing, host shaping, and DSCP marking are capability-dependent.
+`softCapped` is also used by SiteRM for a guaranteed minimum that may burst when capacity is available. The client schema also recognizes `anyAvailable`, but it is not a portable SiteRM recipe; use only classes exposed by the selected profile. Network-device policing, host shaping, and DSCP marking are capability-dependent.
 
 ### Exact VLAN, range, or orchestrator selection
 
@@ -396,7 +396,7 @@ Use `"any"` when the orchestrator should select a mutually available label. An e
 "vlan_tag": "1780-1790"
 ```
 
-These values are examples, not a statement that a particular VLAN is available. SiteRM validates the requested label against the endpoint and device configuration. MTU is site policy—commonly exposed through SiteRM's `vlan_mtu` configuration—not a demonstrated field to add to these intents.
+These values are examples, not a statement that a particular VLAN is available. SiteRM validates the requested label against the endpoint and device configuration. MTU is site policy (commonly exposed through SiteRM's `vlan_mtu` configuration), not a demonstrated field to add to these intents.
 
 ### Multiple connections are not multipoint
 

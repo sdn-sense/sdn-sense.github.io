@@ -10,7 +10,7 @@ sidebar:
 
 ## Overview
 
-**Cisco Nexus 9000/10000 series** running NX-OS is supported by SiteRM via the `sense.cisconx9` Ansible collection. Cisco NX-OS supports VLAN creation, BGP control, and BGP multipath through SENSE.
+SiteRM manages **Cisco Nexus 9000/10000 series** switches running NX-OS through the `sense.cisconx9` Ansible collection. The integration supports VLAN creation, BGP control, and BGP multipath.
 
 | Property | Value |
 |---|---|
@@ -24,7 +24,7 @@ sidebar:
 
 ---
 
-## Ansible Inventory Configuration
+## Ansible inventory configuration
 
 ```yaml
 inventory:
@@ -45,9 +45,9 @@ inventory:
 
 ---
 
-## Facts Collection
+## Facts collection
 
-SiteRM executes the following commands to collect topology and interface information from Cisco NX-OS devices (output in JSON format):
+SiteRM runs these commands to collect topology and interface data from Cisco NX-OS. The commands return JSON:
 
 ```bash
 show version | json
@@ -66,17 +66,17 @@ show ip route vrf all | json
 show ipv6 route vrf all | json
 ```
 
-**Information extracted:**
+SiteRM extracts:
 - System version, platform model, NX-OS version
 - Interface details: description, MAC, MTU, bandwidth/speed, operational status, IPv4/IPv6 addresses, VRF memberships
 - VLAN membership and switchport trunk/access assignments
 - IPv6 interface details across all VRFs
-- LLDP neighbors: remote hostname, port, chassis ID — used for topology stitching
+- LLDP neighbors, including the remote hostname, port, and chassis ID used to stitch the topology
 - IPv4 and IPv6 routing tables per VRF
 
-### Facts Subset Control (`ansparams.subset_config`)
+### Facts subset control (`ansparams.subset_config`)
 
-Facts are gathered in subsets that always run in a fixed, deterministic order: **`default` &rarr; `interfaces` &rarr; `routing` &rarr; `config`**. Any subset can be turned off per host from `/etc/ansible-conf.yaml`, under `inventory.<host>.ansparams.subset_config` — a dict of subset name &rarr; `true`/`false`; omitted subsets stay enabled:
+Facts run in this order: `default` &rarr; `interfaces` &rarr; `routing` &rarr; `config`. You can disable any subset per host in `/etc/ansible-conf.yaml` under `inventory.<host>.ansparams.subset_config`. Set the subset name to `true` or `false`; omitted subsets stay enabled:
 
 ```yaml
 inventory:
@@ -88,11 +88,11 @@ inventory:
         config: false       # skip `show running-config | json` (large / slow)
 ```
 
-`ansparams` is read **only** from `/etc/ansible-conf.yaml` (`ansible-prepare.py` copies it into the generated host_vars); it is **not** read from the SiteRM Git (`main.yaml`) switch config.
+`ansparams` is read only from `/etc/ansible-conf.yaml` (`ansible-prepare.py` copies it into the generated host_vars); it is not read from the SiteRM Git (`main.yaml`) switch config.
 
 ---
 
-## VLAN Creation and Deletion
+## VLAN creation and deletion
 
 ### Create VLAN (example: VLAN 3607, VRF `lhcone`, port `hundredGigE 1/7`)
 
@@ -113,7 +113,7 @@ interface hundredGigE 1/7
  switchport trunk allowed vlan add 3607
 ```
 
-**Note:** Cisco NX-OS uses `vrf member` (not `ip vrf forwarding` as in Dell OS), and `interface Vlan3607` has no space before the VLAN number.
+Cisco NX-OS uses `vrf member` rather than Dell OS's `ip vrf forwarding`. In `interface Vlan3607`, there is no space before the VLAN number.
 
 ### Delete VLAN
 
@@ -127,7 +127,7 @@ interface hundredGigE 1/7
 
 ---
 
-## BGP Configuration
+## BGP configuration
 
 Cisco NX-OS BGP configuration applies prefix lists and route maps inline, then configures the BGP router in a single pass (no two-step process needed unlike Dell OS 10).
 
@@ -171,7 +171,7 @@ router bgp 64513
 
 ---
 
-## Ping and Traceroute
+## Ping and traceroute
 
 SENSE can issue active probes from Cisco NX-OS devices (requires IP assigned to a SENSE VLAN interface).
 
@@ -185,7 +185,7 @@ ping6 fc00:0:0:0:0:0:0:17 timeout 5 count 10
 ping 10.0.0.1 timeout 5 count 10
 ```
 
-**Note:** Cisco NX-OS uses `ping6` for IPv6 (separate command from `ping`). VRF is not part of the ping syntax in the current SENSE template — routing is determined by the routing table for the VRF the VLAN interface belongs to.
+Cisco NX-OS uses the separate `ping6` command for IPv6. The current SENSE template does not put a VRF in the ping command; the routing table for the VLAN interface's VRF determines the route.
 
 ### Traceroute
 
@@ -199,7 +199,7 @@ traceroute 10.0.0.1
 
 ---
 
-## Switch Configuration in `main.yaml`
+## Switch configuration in `main.yaml`
 
 ```yaml
 cisconx_s0:
@@ -222,17 +222,17 @@ cisconx_s0:
 
 ---
 
-## Known Limitations and Notes
+## Known limitations and notes
 
-- **No QoS**: Cisco NX-OS does not support SENSE network-level QoS rate limiting. Traffic shaping must be configured independently.
-- **BGP VRF**: The current SENSE NX-OS BGP template does not inject routes into a specific VRF address-family — BGP is configured globally. Sites requiring VRF-scoped BGP should verify behavior with the SENSE team.
-- **`soft-reconfiguration inbound`**: Automatically enabled when a network statement is configured. This stores received routes before filtering and allows `show bgp ipv6 unicast neighbors X received-routes` to work.
-- **LLDP**: Required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
-- **Feature requirements**: Ensure `feature bgp`, `feature interface-vlan`, and `feature lldp` are enabled on the switch before deploying.
+- No QoS: Cisco NX-OS does not support SENSE network-level QoS rate limiting. Traffic shaping must be configured independently.
+- BGP VRF: the current SENSE NX-OS BGP template configures BGP globally and does not inject routes into a specific VRF address-family. Sites requiring VRF-scoped BGP should verify behavior with the SENSE team.
+- `soft-reconfiguration inbound`: automatically enabled when a network statement is configured. This stores received routes before filtering and allows `show bgp ipv6 unicast neighbors X received-routes` to work.
+- LLDP: required on trunk ports for automatic topology discovery. Without LLDP, all inter-switch links must be manually defined via `isAlias`.
+- Feature requirements: ensure `feature bgp`, `feature interface-vlan`, and `feature lldp` are enabled on the switch before deploying.
 
 ---
 
-## Useful Links
+## Useful links
 
 - [sense-cisconx9-collection GitHub](https://github.com/sdn-sense/sense-cisconx9-collection)
 - [Cisco NX-OS Command Reference](https://www.cisco.com/c/en/us/support/switches/nexus-9000-series-switches/products-command-reference-list.html)
