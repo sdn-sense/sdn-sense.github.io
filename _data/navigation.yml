@@ -19,6 +19,8 @@ docs:
         url: /services/
       - title: "FAQ"
         url: /faq/
+      - title: "Real-time Monitoring (RTMon)"
+        url: /rtmon/
       - title: "Service Request Examples"
         url: /blog/sense-network-service-examples/
       - title: "Client Recipes"
