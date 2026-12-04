@@ -78,7 +78,7 @@ SiteRM is the SENSE-native Resource Manager that runs at a site. It controls top
 
 ### Real-time monitoring (RTMon)
 
-[RTMon](https://github.com/esnet/sense-rtmon) helps troubleshoot one flow across every domain it crosses. It uses the SENSE model to find where the flow runs, collects per-flow metrics through Prometheus exporters at intervals under 30 seconds, and builds a dashboard for that service inside the SENSE-O portal. Routine infrastructure monitoring and long-term history are left to other tools.
+[RTMon](https://github.com/esnet/sense-rtmon) helps troubleshoot one service instance across every domain it crosses. It uses the instance manifest from SENSE-O to find the full path, then collects per-flow metrics from site Prometheus exporters and domain-specific WAN exporters (NSI-Mon), and builds a per-instance Grafana dashboard hosted at [autogole-grafana.nrp-nautilus.io](https://autogole-grafana.nrp-nautilus.io). Routine infrastructure monitoring and long-term history are left to other tools.
 
 ## Intent API and the end-to-end model
 
