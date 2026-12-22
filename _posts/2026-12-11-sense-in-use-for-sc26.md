@@ -5,7 +5,6 @@ date: 2026-12-11 12:00:00 -0600
 summary: "How ESnet's NRE-122 demonstration and 13 wide-area circuits with SENSE VLANs supported Rucio/XRootD transfers, the 559.9 Gbps WC30 Data Tsunami, distributed LLM serving, and Kubernetes-native P4 networking at SC26."
 description: "How ESnet's NRE-122 demonstration and 13 wide-area circuits with SENSE VLANs powered data transfers, distributed LLM serving, and P4 networking at SC26."
 author: SENSE team
-blog_type: News
 category: news
 categories: [news]
 permalink: /blog/sense-in-use-for-sc26/
