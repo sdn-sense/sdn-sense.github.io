@@ -13,7 +13,15 @@ layout: default
 </header>
 
 <article class="site-container article guide-article">
-  {% if page.cover %}
+  {% if page.video %}
+    <figure class="service-diagram post-cover" data-post-cover>
+      <video controls preload="metadata" poster="{{ page.video_poster | default: page.cover | relative_url }}"{% if page.video_width %} width="{{ page.video_width }}"{% endif %}{% if page.video_height %} height="{{ page.video_height }}"{% endif %}>
+        <source src="{{ page.video | relative_url }}" type="video/mp4">
+        Your browser does not support HTML5 video. <a href="{{ page.video | relative_url }}">Download the video (MP4)</a>.
+      </video>
+      {% if page.video_caption %}<figcaption>{{ page.video_caption }}</figcaption>{% endif %}
+    </figure>
+  {% elsif page.cover %}
     <figure class="architecture-figure post-cover" data-post-cover>
       <img src="{{ page.cover | relative_url }}" alt="{{ page.cover_alt }}" width="{{ page.cover_width }}" height="{{ page.cover_height }}">
     </figure>

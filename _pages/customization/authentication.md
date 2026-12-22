@@ -62,7 +62,7 @@ Pass one of these values to `--permission` (default is `read` when omitted):
 | `read` | `r`, `read` | Read-only API access |
 | `write` | `w`, `write` | Write API access |
 | `readwrite` | `rw`, `readwrite`, `read-write` | Full read/write API access |
-| `admin` | `a`, `admin` | Full access including user management |
+| `admin` | `a`, `admin` | Full access including user management and admin-controlled [Host QoS](/operational/quality-of-service/#admin-controlled-host-qos) |
 
 ### Other user management commands
 

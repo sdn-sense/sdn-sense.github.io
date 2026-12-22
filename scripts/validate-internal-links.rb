@@ -24,8 +24,8 @@ site.glob("**/*.html").each do |source|
   document = Nokogiri::HTML(source.read)
   source_url = "/#{source.relative_path_from(site)}".sub(%r{/index\.html\z}, "/")
 
-  document.css("a[href], img[src], script[src], link[href]").each do |element|
-    attribute = element["href"] ? "href" : "src"
+  document.css("a[href], img[src], script[src], link[href], video[src], video[poster], source[src]").each do |element|
+    attribute = %w[href src poster].find { |attr| element.key?(attr) }
     raw = element[attribute].to_s.strip
     next if raw.empty? || raw.start_with?("mailto:", "tel:", "data:", "javascript:")
 

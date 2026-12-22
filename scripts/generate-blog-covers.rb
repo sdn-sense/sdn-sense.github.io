@@ -120,9 +120,9 @@ def svg_for(data, type)
         <circle cx="1138" cy="274" r="11"/>
         <circle cx="1160" cy="548" r="12"/>
       </g>
-      <g font-family="'Familjen Grotesk', 'IBM Plex Sans', system-ui, sans-serif">
+      <g font-family="'Open Sans', system-ui, -apple-system, sans-serif">
         <text x="82" y="104" fill="#{style[:accent]}" font-size="24" font-weight="600" letter-spacing="4">#{style[:kicker]}</text>
-        <g fill="#ffffff" font-size="#{font_size}" font-weight="600" letter-spacing="-1.5">
+        <g fill="#ffffff" font-size="#{font_size}" font-weight="700" letter-spacing="-0.8">
           #{title_lines}
         </g>
         <line x1="82" y1="550" x2="770" y2="550" stroke="#{style[:accent]}" stroke-width="3"/>

@@ -102,6 +102,7 @@ This section controls host-level QoS for paths created by SENSE. [Quality of Ser
 | --- | --- | --- | --- |
 | `policy` | Yes | - | `hostlevel` when the host can see every managed IP; `privatens` when traffic runs in private network namespaces. |
 | `qos_params` | No | `mtu 9000 mpu 9000 quantum 200000 burst 300000 cburst 300000 qdisc sfq balanced` | Traffic-control parameters tuned for high-throughput transfers. See [Quality of Service](/operational/quality-of-service/) before changing them. |
+| `admin_control` | No | `False` | Allows site administrators to push validated host-level FireQOS policies from the Frontend Web UI (**Host QoS**) or `/api/<sitename>/qos`. See [Admin-controlled host QoS](/operational/quality-of-service/#admin-controlled-host-qos). |
 | `interfaces` | Yes | - | Interfaces on which SiteRM may configure QoS. Include `master_intf`. With bridges, the configured interface and `master_intf` may differ; `master_intf` identifies the interface carrying the traffic. |
 
 Example:
@@ -109,6 +110,7 @@ Example:
 ```yaml
 qos:
   policy: hostlevel
+  admin_control: false
   qos_params: "mtu 9000 mpu 9000 quantum 200000 burst 300000 cburst 300000 qdisc sfq balanced"
   interfaces:
     ens1f0np0:

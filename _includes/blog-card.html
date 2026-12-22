@@ -7,6 +7,8 @@
   {% assign blog_type = "Guide" %}
 {% elsif blog_post.categories contains "releases" %}
   {% assign blog_type = "Release" %}
+{% elsif blog_post.categories contains "news" %}
+  {% assign blog_type = "News" %}
 {% else %}
   {% assign blog_type = "Update" %}
 {% endif %}
@@ -41,6 +43,8 @@
         <a class="text-link" href="{{ blog_post.url | relative_url }}">Read release notes</a>
       {% elsif blog_type == "Guide" %}
         <a class="text-link" href="{{ blog_post.url | relative_url }}">Read guide</a>
+      {% elsif blog_type == "News" %}
+        <a class="text-link" href="{{ blog_post.url | relative_url }}">Read article</a>
       {% elsif blog_type == "Presentation" %}
         <a class="text-link" href="{{ blog_post.url | relative_url }}">View presentation details</a>
         {% if blog_post.external_url %}

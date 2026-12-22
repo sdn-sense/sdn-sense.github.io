@@ -96,7 +96,7 @@ errors << "expected at least six rendered release articles" if release_articles.
 blog_pages = {
   "blog/index.html" => 10,
   "blog/page/2/index.html" => 10,
-  "blog/page/3/index.html" => 8
+  "blog/page/3/index.html" => 10
 }.freeze
 
 blog_links = []
@@ -142,7 +142,7 @@ blog_pages.each do |relative_path, expected_count|
   blog_links.concat(entries.filter_map { |entry| entry.at_css(".blog-card__title a")&.[]("href") })
 end
 
-errors << "expected 28 unique blog entries, found #{blog_links.uniq.length}" unless blog_links.length == 28 && blog_links.uniq.length == 28
+errors << "expected 30 unique blog entries, found #{blog_links.uniq.length}" unless blog_links.length == 30 && blog_links.uniq.length == 30
 
 blog_links.uniq.each do |href|
   relative_output = href.delete_prefix("/")
@@ -154,14 +154,14 @@ blog_links.uniq.each do |href|
   end
 
   document = Nokogiri::HTML(path.read)
-  cover = document.at_css("[data-post-cover] img")
+  cover = document.at_css("[data-post-cover] img, [data-post-cover] video")
   errors << "#{relative_output}: Blog article is missing its cover image" unless cover
 end
 
 first_blog_page = site.join("blog/index.html")
 if first_blog_page.file?
   first_title = Nokogiri::HTML(first_blog_page.read).at_css("[data-blog-entry] .blog-card__title")&.text.to_s.strip
-  unless first_title == "SENSE QoS on Layer 3 paths: finding the right hosts"
+  unless first_title == "SENSE in use for SC26"
     errors << "blog/index.html: unexpected newest entry #{first_title.inspect}"
   end
 end

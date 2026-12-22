@@ -136,6 +136,21 @@ share = request x capacity of the container / capacity of all containers in the 
 
 Installation, configuration and troubleshooting: [QoS only service (siterm-qos)](/optional-install/siterm-qos/).
 
+## Admin-controlled host QoS
+
+When `qos.admin_control: true` is enabled in an Agent's `main.yaml` (default `false`), site administrators (`admin` permission in `siterm-usertool`) can apply host-level FireQOS classes from the Frontend Web UI (**Host QoS**, `/qos.html`) or the `/api/<sitename>/qos` REST endpoints ([siterm#1020](https://github.com/sdn-sense/siterm/pull/1020)).
+
+```text
+interface ens1f0np0 admin-out output rate 100gbit
+  class bulk commit 20gbit max 100gbit burst 300000 cburst 300000
+    match6 dst 2001:db8:10::/48
+```
+
+- **Validated FireQOS subset.** Both the Frontend and Agent validate each line before writing `/etc/firehol/fireqos.conf`. Only `interface` / `interface46`, `class` (`group` is reserved), and `match` / `match6` (`src`, `dst`, `sport`, `dport`, `all`) statements with integer rates (`kbit`, `mbit`, `gbit`, or `%`) and allowlisted `tc` parameters (`mtu`, `mpu`, `quantum`, `burst`, `cburst`, `qdisc`) are accepted; `minrate` and shell metacharacters are rejected.
+- **Capacity accounting.** Once an Agent reports a policy as `applied`, the committed bandwidth per NIC (counting at least 1% of the interface rate for each named non-`default` class, keeping at least 1 Mbps free for SENSE) is subtracted from the host's advertised `maximumCapacity`, preventing SENSE from overcommitting the link.
+- **Coexistence and rollback.** Admin QoS coexists with SENSE VLAN circuits (`privatens` VLAN devices) and is suspended automatically while a site-wide **QoS Stop** is active. Because FireQOS allows one block per network device, an active SENSE Layer 3 block on the same master NIC is reported as a conflict. If `fireqos start` fails, the Agent rolls back to the previous rules and reports `failed` with stderr.
+- **Admin API endpoints.** `GET /api/<sitename>/qos` lists policies and Agent status; `PUT /api/<sitename>/qos` validates and queues a new policy version (`hostnames` or `["*"]`, `config`, and `baseversion`); `PUT /api/<sitename>/qos/state` toggles `enabled`; and `GET /api/<sitename>/qos/<hostname>` returns a host's policy history.
+
 ## Traffic control tuning support
 
 Administrators can tune the `tc` parameters in the SiteRM configuration:

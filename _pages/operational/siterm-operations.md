@@ -20,6 +20,7 @@ The Web UI lets operators:
 * Remove a host from the Frontend
 * Check Frontend and Agent service states
 * Inspect recent models and deltas
+* Manage site-wide **QoS Stop** windows and admin-controlled **Host QoS** policies (see [Admin-controlled host QoS](/operational/quality-of-service/#admin-controlled-host-qos))
 * Run diagnostics such as rapid ping, `tcpdump`, ARP table lookup, and iperf
 
 AutoGOLE monitors every SiteRM with Prometheus and Grafana. The [AutoGOLE dashboard](https://autogole-grafana.nrp-nautilus.io) requires GitHub or SENSE authentication; contact the SENSE team to add your GitHub username. Each site dashboard begins with its [topology diagram](/operational/topology-view/).
