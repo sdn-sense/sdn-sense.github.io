@@ -75,7 +75,6 @@ inventory:
 * Azure SONiC - `sense.sonic.sonic`
 * Arista EOS - `sense.aristaeos.aristaeos`
 * Juniper Junos - `sense.junos.junos`
-* FreeRTR - `sense.freertr.freertr`
 * Cisco Nexus 9 - `sense.cisconx9.cisconx9`
 * Cisco Nexus 10 - `sense.cisconx9.cisconx9`
 * FRRouting (FRR) - `sense.frr.frr`
@@ -324,19 +323,6 @@ inventory:
     host: 10.0.1.20
     user: ubuntu
     sshkey: /opt/siterm/config/ssh-keys/id-rsa-sense
-    become: false
-    ssh_common_args: "-o StrictHostKeyChecking=no"
-```
-
-**FreeRTR (SSH password):**
-
-```yaml
-inventory:
-  freertr_router:
-    network_os: sense.freertr.freertr
-    host: 10.0.1.21
-    user: admin
-    pass: mysecretpassword
     become: false
     ssh_common_args: "-o StrictHostKeyChecking=no"
 ```

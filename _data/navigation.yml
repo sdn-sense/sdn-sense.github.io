@@ -123,8 +123,6 @@ docs:
         url: /devices/azure-sonic/
       - title: "FRRouting (FRR)"
         url: /devices/frr/
-      - title: "FreeRTR"
-        url: /devices/freertr/
       - title: "Nokia SR-OS"
         url: /devices/nokia-sros/
 

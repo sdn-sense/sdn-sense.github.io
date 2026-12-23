@@ -54,7 +54,6 @@ sidebar:
 | sense-junos-collection | Juniper Junos | [https://github.com/sdn-sense/sense-junos-collection](https://github.com/sdn-sense/sense-junos-collection) |
 | sense-cisconx9-collection | Cisco Nexus 9/10 | [https://github.com/sdn-sense/sense-cisconx9-collection](https://github.com/sdn-sense/sense-cisconx9-collection) |
 | sense-frr-collection | FRRouting (FRR) | [https://github.com/sdn-sense/sense-frr-collection](https://github.com/sdn-sense/sense-frr-collection) |
-| sense-freertr-collection | FreeRTR | [https://github.com/sdn-sense/sense-freertr-collection](https://github.com/sdn-sense/sense-freertr-collection) |
 | sense-nokiasros-collection | Nokia SR-OS | [https://github.com/sdn-sense/sense-nokiasros-collection](https://github.com/sdn-sense/sense-nokiasros-collection) |
 
 ---
@@ -96,7 +95,6 @@ sidebar:
 | Juniper Junos | [Junos OS Documentation](https://www.juniper.net/documentation/product/en_US/junos-os) |
 | Cisco NX-OS | [Cisco Nexus NX-OS Documentation](https://www.cisco.com/c/en/us/support/ios-nx-os-software/nx-os-software.html) |
 | FRRouting | [FRR Documentation](https://docs.frrouting.org/) |
-| FreeRTR | [FreeRTR Documentation](http://www.freertr.org/) |
 
 ---
 
