@@ -5,6 +5,8 @@
 require "nokogiri"
 require "pathname"
 require "date"
+require "time"
+require "yaml"
 
 site = Pathname.new(ARGV.fetch(0, "_site")).expand_path
 pages = site.glob("**/*.html")
@@ -93,16 +95,26 @@ end
 release_articles = site.glob("releases/**/index.html").reject { |path| path == site.join("releases/index.html") }
 errors << "expected at least six rendered release articles" if release_articles.length < 6
 
-blog_pages = {
-  "blog/index.html" => 10,
-  "blog/page/2/index.html" => 10,
-  "blog/page/3/index.html" => 8
-}.freeze
+# Expected blog listing comes from _posts and paginate, newest first as Jekyll orders it (date, then file name).
+root = Pathname.new(__dir__).parent
+per_page = YAML.safe_load_file(root.join("_config.yml"), permitted_classes: [Date, Time], aliases: true).fetch("paginate")
+posts = root.glob("_posts/*.{md,markdown,html}").filter_map do |path|
+  front = YAML.safe_load(path.read[/\A---\s*\n(.*?)\n---/m, 1].to_s, permitted_classes: [Date, Time]) || {}
+  next if front["published"] == false
+
+  [Time.parse((front["date"] || path.basename.to_s[0, 10]).to_s), path.basename.to_s, front["title"].to_s]
+end.sort.reverse
+blog_pages = posts.each_slice(per_page).each_with_index.to_h do |slice, index|
+  [index.zero? ? "blog/index.html" : "blog/page/#{index + 1}/index.html", slice.length]
+end
 
 blog_links = []
 blog_pages.each do |relative_path, expected_count|
   path = site.join(relative_path)
-  next unless path.file?
+  unless path.file?
+    errors << "missing rendered blog listing: #{relative_path}"
+    next
+  end
 
   document = Nokogiri::HTML(path.read)
   entries = document.css("[data-blog-entry]")
@@ -142,7 +154,9 @@ blog_pages.each do |relative_path, expected_count|
   blog_links.concat(entries.filter_map { |entry| entry.at_css(".blog-card__title a")&.[]("href") })
 end
 
-errors << "expected 28 unique blog entries, found #{blog_links.uniq.length}" unless blog_links.length == 28 && blog_links.uniq.length == 28
+unless blog_links.length == posts.length && blog_links.uniq.length == posts.length
+  errors << "expected #{posts.length} unique blog entries, found #{blog_links.uniq.length}"
+end
 
 blog_links.uniq.each do |href|
   relative_output = href.delete_prefix("/")
@@ -161,16 +175,17 @@ end
 first_blog_page = site.join("blog/index.html")
 if first_blog_page.file?
   first_title = Nokogiri::HTML(first_blog_page.read).at_css("[data-blog-entry] .blog-card__title")&.text.to_s.strip
-  unless first_title == "SENSE QoS on Layer 3 paths: finding the right hosts"
+  unless first_title == posts.first&.last
     errors << "blog/index.html: unexpected newest entry #{first_title.inspect}"
   end
 end
 
-pagination_contracts = {
-  "blog/index.html" => { "next" => "/blog/page/2/" },
-  "blog/page/2/index.html" => { "prev" => "/blog/", "next" => "/blog/page/3/" },
-  "blog/page/3/index.html" => { "prev" => "/blog/page/2/" }
-}.freeze
+pagination_contracts = blog_pages.keys.each_with_index.to_h do |relative_path, index|
+  links = {}
+  links["prev"] = index == 1 ? "/blog/" : "/blog/page/#{index}/" if index.positive?
+  links["next"] = "/blog/page/#{index + 2}/" if index < blog_pages.length - 1
+  [relative_path, links]
+end
 
 pagination_contracts.each do |relative_path, links|
   path = site.join(relative_path)
